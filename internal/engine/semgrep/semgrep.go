@@ -23,7 +23,7 @@ func (Adapter) Domain() string        { return "analyse statique" }
 func (Adapter) DefaultBinary() string { return "semgrep" }
 func (Adapter) VersionArgs() []string { return []string{"--version"} }
 func (Adapter) InstallHint() string {
-	return "Installé automatiquement au démarrage s'il manque. Python 3 est requis."
+	return "Installé automatiquement au démarrage s'il manque."
 }
 
 // Args uses --metrics=off. --json-output writes the report we parse.

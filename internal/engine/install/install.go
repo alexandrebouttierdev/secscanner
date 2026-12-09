@@ -2,6 +2,7 @@
 // Gitleaks and Trivy come from their GitHub releases and are checked
 // against the published checksum file. Semgrep and Checkov are installed
 // with pip --target into a dedicated directory, because they do not publish such an archive.
+// If the machine has no Python 3, a private CPython is downloaded into the tool cache.
 package install
 
 import (
