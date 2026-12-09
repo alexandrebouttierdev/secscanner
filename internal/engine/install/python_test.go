@@ -58,6 +58,47 @@ func TestInstallPyWritesLauncherAfterPip(t *testing.T) {
 	}
 }
 
+func TestPythonHasPip(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the stub interpreter is a shell script")
+	}
+	dir := t.TempDir()
+	withPip := filepath.Join(dir, "with-pip")
+	withoutPip := filepath.Join(dir, "without-pip")
+	if err := os.WriteFile(withPip, []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(withoutPip, []byte("#!/bin/sh\necho 'No module named pip' >&2\nexit 1\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if !pythonHasPip(context.Background(), withPip) {
+		t.Fatal("expected pip to be accepted")
+	}
+	if pythonHasPip(context.Background(), withoutPip) {
+		t.Fatal("expected a missing pip to be rejected")
+	}
+}
+
+func TestFindPythonKeepsInterpreterWithPip(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the stub interpreter is a shell script")
+	}
+	dir := t.TempDir()
+	python := filepath.Join(dir, "python3")
+	body := "#!/bin/sh\nif [ \"$1\" = \"-c\" ]; then printf '3.13.5\\n'; exit 0; fi\nexit 0\n"
+	if err := os.WriteFile(python, []byte(body), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir)
+	got, err := findPython(context.Background(), t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != python {
+		t.Fatalf("got %s", got)
+	}
+}
+
 func TestVersionAtLeast(t *testing.T) {
 	if !versionAtLeast("3.12.16", 3, 12) || !versionAtLeast("3.13.0", 3, 12) {
 		t.Fatal("3.12 and newer must pass")
