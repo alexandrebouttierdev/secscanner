@@ -1,6 +1,9 @@
 package install
 
 import (
+	"archive/tar"
+	"bytes"
+	"compress/gzip"
 	"context"
 	"os"
 	"path/filepath"
@@ -39,7 +42,11 @@ func TestInstallPyWritesLauncherAfterPip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(script), "semgrep.console_scripts.entrypoint") || !strings.Contains(string(script), "PYTHONPATH") {
+	text := string(script)
+	if !strings.HasPrefix(text, "#!"+python+"\n") {
+		t.Fatalf("shebang %q", text)
+	}
+	if !strings.Contains(text, "semgrep.console_scripts.entrypoint") || !strings.Contains(text, "PYTHONPATH") {
 		t.Fatalf("launcher %s", script)
 	}
 	logged, err := os.ReadFile(logPath)
@@ -48,5 +55,69 @@ func TestInstallPyWritesLauncherAfterPip(t *testing.T) {
 	}
 	if !strings.Contains(string(logged), "semgrep==1.188.0") || !strings.Contains(string(logged), "--target") {
 		t.Fatalf("log %s", logged)
+	}
+}
+
+func TestPythonArchiveKnownPlatforms(t *testing.T) {
+	name, sum, err := pythonArchive("linux", "amd64")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(name, "x86_64-unknown-linux-gnu") || len(sum) != 64 {
+		t.Fatalf("archive %s %s", name, sum)
+	}
+	if _, _, err := pythonArchive("linux", "ppc64"); err == nil {
+		t.Fatal("expected an unsupported architecture to fail")
+	}
+}
+
+func TestExtractTreeKeepsRelativeSymlink(t *testing.T) {
+	var buf bytes.Buffer
+	gz := gzip.NewWriter(&buf)
+	tw := tar.NewWriter(gz)
+	body := []byte("print(1)\n")
+	if err := tw.WriteHeader(&tar.Header{Name: "python/bin/python3.12", Mode: 0o755, Size: int64(len(body)), Typeflag: tar.TypeReg}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tw.Write(body); err != nil {
+		t.Fatal(err)
+	}
+	if err := tw.WriteHeader(&tar.Header{Name: "python/bin/python3", Mode: 0o777, Typeflag: tar.TypeSymlink, Linkname: "python3.12"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := tw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := gz.Close(); err != nil {
+		t.Fatal(err)
+	}
+	dest := t.TempDir()
+	if err := extractTree(buf.Bytes(), dest); err != nil {
+		t.Fatal(err)
+	}
+	link, err := os.Readlink(filepath.Join(dest, "python", "bin", "python3"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if link != "python3.12" {
+		t.Fatalf("link %s", link)
+	}
+}
+
+func TestExtractTreeRejectsEscape(t *testing.T) {
+	var buf bytes.Buffer
+	gz := gzip.NewWriter(&buf)
+	tw := tar.NewWriter(gz)
+	if err := tw.WriteHeader(&tar.Header{Name: "python/bin/escape", Mode: 0o777, Typeflag: tar.TypeSymlink, Linkname: "../../../outside"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := tw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := gz.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := extractTree(buf.Bytes(), t.TempDir()); err == nil {
+		t.Fatal("expected a rejected link")
 	}
 }

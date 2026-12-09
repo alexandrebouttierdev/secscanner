@@ -14,7 +14,7 @@ Le projet analysé n'est pas exécuté. Aucune commande ne passe par un shell. U
 
 ## Installation
 
-Go et Python 3 suffisent. Une commande compile secscanner et installe les quatre moteurs :
+Une commande suffit. Rien à installer avant :
 
 ```bash
 ./install.sh
@@ -22,9 +22,9 @@ Go et Python 3 suffisent. Une commande compile secscanner et installe les quatre
 
 Le binaire est placé dans `~/.local/bin/secscanner`. Pour un autre répertoire : `PREFIX=/usr/local ./install.sh`.
 
-Lancer `secscanner` installe aussi les moteurs encore absents. Gitleaks et Trivy sont vérifiés avec l'empreinte publiée par leur projet. Semgrep et Checkov sont installés dans un répertoire Python dédié. Le moteur `inventory` est déjà dans le binaire.
+Si Go n'est pas déjà présent, la commande télécharge une copie dans son cache et s'en sert pour compiler. Cette copie n'est pas installée sur le système. Semgrep et Checkov utilisent un Python déjà présent, ou une copie autonome récupérée de la même façon. Gitleaks et Trivy sont vérifiés avec l'empreinte publiée par leur projet. Le moteur `inventory` est déjà dans le binaire.
 
-`go.mod` demande la toolchain Go 1.26.12. Une commande `go` plus ancienne la télécharge.
+Lancer `secscanner` installe aussi les moteurs encore absents.
 
 ## Utiliser
 

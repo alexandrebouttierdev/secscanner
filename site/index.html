@@ -57,7 +57,7 @@
           <a class="btn btn-primary" href="#installation">Installer secscanner</a>
           <a class="btn btn-ghost" href="https://github.com/alexandrebouttierdev/secscanner">Voir le code sur GitHub</a>
         </div>
-        <p class="hero-meta">Linux · macOS · Windows · Go et Python 3</p>
+        <p class="hero-meta">Linux · macOS · Windows · une commande</p>
       </div>
       <div class="wrap preview">
         <figure class="window">
@@ -218,7 +218,7 @@
         <div class="section-head">
           <span class="kicker">Installation</span>
           <h2>Une commande, puis l'interface.</h2>
-          <p>Go et Python 3 suffisent. Le binaire est placé dans <code>~/.local/bin</code>. Pour un autre répertoire : <code>PREFIX=/usr/local ./install.sh</code>.</p>
+          <p>Rien à installer avant. Le binaire est placé dans <code>~/.local/bin</code>. Pour un autre répertoire : <code>PREFIX=/usr/local ./install.sh</code>.</p>
         </div>
         <div class="card terminal">
           <div class="terminal-bar">
@@ -228,9 +228,9 @@
           <pre><code>./install.sh</code></pre>
         </div>
         <ol class="steps">
-          <li class="card"><small>Étape 1</small><strong>Go et Python 3</strong><span>La toolchain demandée est Go 1.26.12. Une commande <code>go</code> plus ancienne la télécharge.</span></li>
-          <li class="card"><small>Étape 2</small><strong>Compilation et moteurs</strong><span><code>./install.sh</code> produit le binaire et installe Gitleaks, Trivy, Semgrep et Checkov.</span></li>
-          <li class="card"><small>Étape 3</small><strong>Lancer secscanner</strong><span>Les moteurs encore absents s'installent aussi à ce moment-là, puis l'interface s'ouvre.</span></li>
+          <li class="card"><small>Étape 1</small><strong>Lancer la commande</strong><span><code>./install.sh</code> récupère Go et Python s'ils manquent, dans son cache, puis compile secscanner.</span></li>
+          <li class="card"><small>Étape 2</small><strong>Moteurs</strong><span>Gitleaks, Trivy, Semgrep et Checkov sont installés dans la foulée. Un moteur déjà présent n'est pas retéléchargé.</span></li>
+          <li class="card"><small>Étape 3</small><strong>Ouvrir l'interface</strong><span>Lancez <code>secscanner</code>. Les moteurs encore absents s'installent aussi à ce moment-là.</span></li>
         </ol>
       </div>
     </section>

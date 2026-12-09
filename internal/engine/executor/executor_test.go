@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -79,5 +80,31 @@ func TestOutputLimit(t *testing.T) {
 func TestRejectsRelativeBinary(t *testing.T) {
 	if _, err := Run(context.Background(), Request{Binary: "gitleaks"}); err == nil {
 		t.Fatal("relative binary must be rejected")
+	}
+}
+
+func TestShebangNamesTheInterpreter(t *testing.T) {
+	dir := t.TempDir()
+	interp := filepath.Join(dir, "python3")
+	if err := os.WriteFile(interp, []byte("#!/bin/sh\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	script := filepath.Join(dir, "semgrep")
+	if err := os.WriteFile(script, []byte("#!"+interp+"\nprint(1)\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	got, ok := shebang(script)
+	if !ok || got != interp {
+		t.Fatalf("shebang %q %v", got, ok)
+	}
+	bin, args := launch(script, []string{"--version"})
+	if runtime.GOOS == "windows" {
+		if bin != interp || len(args) != 2 || args[0] != script {
+			t.Fatalf("launch %s %v", bin, args)
+		}
+		return
+	}
+	if bin != script || len(args) != 1 || args[0] != "--version" {
+		t.Fatalf("launch %s %v", bin, args)
 	}
 }

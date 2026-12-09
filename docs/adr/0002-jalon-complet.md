@@ -36,7 +36,7 @@ Les moteurs externes restent sans shell, hors de l'arbre analysé, avec délai, 
 
 ## Installation des moteurs
 
-Au démarrage, et avant chaque scan, secscanner installe lui-même Gitleaks, Trivy, Semgrep et Checkov lorsqu'ils manquent. Un moteur déjà présent n'est pas retéléchargé. `./install.sh` reste la commande qui compile le binaire et déclenche cette installation. Gitleaks et Trivy sont vérifiés par leur empreinte. Semgrep et Checkov passent par `pip --target`. Les chemins absolus sont enregistrés dans la configuration.
+Au démarrage, et avant chaque scan, secscanner installe lui-même Gitleaks, Trivy, Semgrep et Checkov lorsqu'ils manquent. Un moteur déjà présent n'est pas retéléchargé. `./install.sh` est la seule commande : si Go ou Python ne sont pas déjà là, une copie est téléchargée dans le cache, sans installation sur le système. Gitleaks et Trivy sont vérifiés par leur empreinte. Semgrep et Checkov passent par `pip --target`. Les chemins absolus sont enregistrés dans la configuration.
 
 ## Coffre
 

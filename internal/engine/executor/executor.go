@@ -2,6 +2,7 @@
 package executor
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"errors"
@@ -9,6 +10,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
+	"strings"
 	"time"
 
 	"github.com/alexandrebouttierdev/secscanner/internal/platform"
@@ -56,7 +59,8 @@ func Run(ctx context.Context, req Request) (Result, error) {
 		req.OutputLimit = 10 * 1024 * 1024
 	}
 
-	cmd := exec.Command(req.Binary, req.Args...)
+	bin, args := launch(req.Binary, req.Args)
+	cmd := exec.Command(bin, args...)
 	cmd.SysProcAttr = platform.ProcAttr()
 	if req.Dir != "" {
 		cmd.Dir = req.Dir
@@ -163,6 +167,41 @@ func (l *limited) Write(p []byte) (int, error) {
 }
 
 func (l *limited) Bytes() []byte { return l.buf.Bytes() }
+
+// launch starts the binary directly. On Windows, a shebang line names the
+// interpreter, which is executed with the script as its first argument.
+// That replaces the kernel behavior Unix already provides, without a shell.
+func launch(binary string, args []string) (string, []string) {
+	if runtime.GOOS != "windows" {
+		return binary, args
+	}
+	interp, ok := shebang(binary)
+	if !ok {
+		return binary, args
+	}
+	return interp, append([]string{binary}, args...)
+}
+
+func shebang(path string) (string, bool) {
+	f, err := os.Open(path)
+	if err != nil {
+		return "", false
+	}
+	defer f.Close()
+	line, err := bufio.NewReader(f).ReadString('\n')
+	if err != nil && line == "" {
+		return "", false
+	}
+	line = strings.TrimRight(line, "\r\n")
+	if !strings.HasPrefix(line, "#!") {
+		return "", false
+	}
+	interp := strings.TrimSpace(strings.TrimPrefix(line, "#!"))
+	if interp == "" || strings.ContainsRune(interp, 0) || !filepath.IsAbs(interp) {
+		return "", false
+	}
+	return interp, true
+}
 
 // Look is a tiny wrapper so tests can point at a fake binary.
 func Look(configured, name string) (string, error) {
