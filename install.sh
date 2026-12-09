@@ -1,11 +1,22 @@
 #!/usr/bin/env bash
-# Une commande installe secscanner, Go 1.26.12 et Python 3.12.16.
-# Une version déjà suffisante est conservée. Sinon le script l'installe
-# dans ~/.local, sans privilèges, puis compile et installe les moteurs.
+# curl -fsSL https://raw.githubusercontent.com/alexandrebouttierdev/secscanner/main/install.sh | bash
+# Installe le binaire publié, Python 3.12 s'il manque, puis les quatre moteurs.
+# Depuis un clone du dépôt, le même script compile secscanner.
+if [ -z "${BASH_VERSION:-}" ]; then
+  echo "Cette installation a besoin de bash :" >&2
+  echo "curl -fsSL https://raw.githubusercontent.com/alexandrebouttierdev/secscanner/main/install.sh | bash" >&2
+  exit 1
+fi
 set -euo pipefail
 
-root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-cd "$root"
+script_path="${BASH_SOURCE[0]:-}"
+repo_root=""
+if [ -n "$script_path" ] && [ -f "$script_path" ]; then
+  repo_root="$(cd "$(dirname "$script_path")" && pwd)"
+  if [ ! -f "${repo_root}/go.mod" ] || [ ! -f "${repo_root}/cmd/secscanner/main.go" ]; then
+    repo_root=""
+  fi
+fi
 
 go_version="1.26.12"
 python_version="3.12.16"
@@ -141,7 +152,7 @@ fetch_tree() {
   fi
   local tmp parent
   tmp="$(mktemp)"
-  curl -fsSL -o "$tmp" "$url"
+  curl -fsSL -o "$tmp" "$url" </dev/null
   sha256_check "$sum" "$tmp"
   rm -rf "$dest"
   parent="$(dirname "$dest")"
@@ -239,28 +250,94 @@ ensure_python() {
   echo "Python ${python_version} est installé."
 }
 
+release_asset() {
+  local ext=""
+  if [ "$platform_os" = "windows" ]; then
+    ext=".exe"
+  fi
+  printf 'secscanner-%s-%s%s\n' "$platform_os" "$platform_arch" "$ext"
+}
+
+install_release() {
+  local asset api url sum tmp meta
+  asset="$(release_asset)"
+  if ! command -v curl >/dev/null 2>&1; then
+    echo "curl est nécessaire pour installer secscanner." >&2
+    exit 1
+  fi
+  echo "Téléchargement de ${asset}."
+  api="$(curl -fsSL -H "Accept: application/vnd.github+json" -H "User-Agent: secscanner-install" \
+    https://api.github.com/repos/alexandrebouttierdev/secscanner/releases/latest </dev/null)"
+  meta="$(printf '%s' "$api" | awk -v name="$asset" '
+    {
+      key = "\"name\":\"" name "\""
+      skip = length(key)
+      i = index($0, key)
+      if (i == 0) {
+        key = "\"name\": \"" name "\""
+        skip = length(key)
+        i = index($0, key)
+      }
+      if (i == 0) exit 1
+      rest = substr($0, i + skip)
+      if (match(rest, /"digest": *"sha256:[0-9a-fA-F]{64}/) == 0) exit 1
+      hex = substr(rest, RSTART, RLENGTH)
+      sub(/.*"sha256:/, "", hex)
+      if (match(rest, /"browser_download_url": *"[^"]+"/) == 0) exit 1
+      url = substr(rest, RSTART, RLENGTH)
+      sub(/.*"browser_download_url": *"/, "", url)
+      sub(/"$/, "", url)
+      print hex
+      print url
+    }
+  ')" || meta=""
+  sum="$(printf '%s\n' "$meta" | sed -n '1p')"
+  url="$(printf '%s\n' "$meta" | sed -n '2p')"
+  if [ -z "$url" ] || [ "$url" = "$sum" ] || [ "${#sum}" -ne 64 ]; then
+    echo "Binaire introuvable pour ${platform_os}/${platform_arch}." >&2
+    exit 1
+  fi
+  tmp="$(mktemp)"
+  curl -fsSL -o "$tmp" "$url" </dev/null
+  sha256_check "$sum" "$tmp"
+  if [ "$platform_os" = "windows" ]; then
+    dest="${bindir}/secscanner.exe"
+  else
+    dest="${bindir}/secscanner"
+  fi
+  mv "$tmp" "$dest"
+  chmod 755 "$dest"
+  echo "secscanner est installé dans ${dest}."
+}
+
+install_from_source() {
+  cd "$repo_root"
+  ensure_go
+  export GOTOOLCHAIN="${GOTOOLCHAIN:-auto}"
+  export CGO_ENABLED=0
+  if [ "$(go env GOOS)" = "windows" ]; then
+    dest="${bindir}/secscanner.exe"
+  else
+    dest="${bindir}/secscanner"
+  fi
+  echo "Compilateur : $(go version)"
+  echo "Compilation vers ${dest}"
+  go build -o "$dest" ./cmd/secscanner
+  chmod 755 "$dest"
+}
+
 detect_platform
-ensure_go
 ensure_python
-
-export GOTOOLCHAIN="${GOTOOLCHAIN:-auto}"
-export CGO_ENABLED=0
-
-name="secscanner"
-if [ "$(go env GOOS)" = "windows" ]; then
-  name="secscanner.exe"
+if [ -n "$repo_root" ]; then
+  install_from_source
+else
+  install_release
 fi
-dest="${bindir}/${name}"
-
-echo "Compilateur : $(go version)"
 echo "Python : $(python3 -c 'import sys; print("%d.%d.%d" % sys.version_info[:3])' 2>/dev/null || python -c 'import sys; print("%d.%d.%d" % sys.version_info[:3])')"
-echo "Compilation vers ${dest}"
-go build -o "$dest" ./cmd/secscanner
-chmod 755 "$dest"
 
 if [ "${INSTALL_ENGINES:-1}" = "1" ]; then
   echo "Installation de Gitleaks, Trivy, Semgrep et Checkov…"
-  "$dest" install all
+  "$dest" install all </dev/null
 fi
 
 echo "secscanner est prêt."

@@ -36,7 +36,7 @@ Les moteurs externes restent sans shell, hors de l'arbre analysé, avec délai, 
 
 ## Installation des moteurs
 
-Au démarrage, et avant chaque scan, secscanner installe lui-même Gitleaks, Trivy, Semgrep et Checkov lorsqu'ils manquent. Un moteur déjà présent n'est pas retéléchargé. `./install.sh` est la seule commande : elle installe Go 1.26.12 et Python 3.12.16 dans le préfixe de l'utilisateur lorsque ces versions manquent. Gitleaks et Trivy sont vérifiés par leur empreinte. Semgrep et Checkov passent par `pip --target`. Les chemins absolus sont enregistrés dans la configuration.
+Au démarrage, et avant chaque scan, secscanner installe lui-même Gitleaks, Trivy, Semgrep et Checkov lorsqu'ils manquent. Un moteur déjà présent n'est pas retéléchargé. `curl -fsSL …/install.sh | bash` est la commande d'installation : elle télécharge le binaire publié et installe Python 3.12.16 dans le préfixe de l'utilisateur lorsque cette version manque. Gitleaks et Trivy sont vérifiés par leur empreinte. Semgrep et Checkov passent par `pip --target`. Les chemins absolus sont enregistrés dans la configuration.
 
 ## Coffre
 

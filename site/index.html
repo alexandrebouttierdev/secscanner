@@ -190,7 +190,7 @@
           <h2>Rien à faire tourner à côté.</h2>
         </div>
         <div class="figures">
-          <div><strong>1 commande</strong><span><code>./install.sh</code> compile secscanner et installe les quatre moteurs.</span></div>
+          <div><strong>1 commande</strong><span><code>curl … | bash</code> installe secscanner et les quatre moteurs.</span></div>
           <div><strong>4 moteurs</strong><span>Gitleaks, Trivy, Semgrep et Checkov, plus l'inventaire intégré.</span></div>
           <div><strong>0 shell</strong><span>Les binaires sont lancés directement, sans interpréteur de commandes.</span></div>
           <div><strong>1 fichier</strong><span>SQLite, dans le dossier de configuration de l'utilisateur.</span></div>
@@ -222,17 +222,17 @@
         <div class="section-head">
           <span class="kicker">Installation</span>
           <h2>Une commande, puis l'interface.</h2>
-          <p>La commande installe Go 1.26.12 et Python 3.12.16 s'ils manquent. Le binaire est placé dans <code>~/.local/bin</code>. Pour un autre répertoire : <code>PREFIX=/usr/local ./install.sh</code>.</p>
+          <p>La commande télécharge le binaire publié, vérifie son empreinte et installe Python 3.12.16 s'il manque. Le binaire est placé dans <code>~/.local/bin</code>.</p>
         </div>
         <div class="card terminal">
           <div class="terminal-bar">
             <span>Commande d'installation</span>
-            <button class="copy" type="button" data-copy="./install.sh">Copier</button>
+            <button class="copy" type="button" data-copy="curl -fsSL https://raw.githubusercontent.com/alexandrebouttierdev/secscanner/main/install.sh | bash">Copier</button>
           </div>
-          <pre><code>./install.sh</code></pre>
+          <pre><code>curl -fsSL https://<wbr>raw.githubusercontent.com/<wbr>alexandrebouttierdev/<wbr>secscanner/<wbr>main/<wbr>install.sh | bash</code></pre>
         </div>
         <ol class="steps">
-          <li class="card"><small>Étape 1</small><strong>Lancer la commande</strong><span><code>./install.sh</code> installe Go 1.26.12 et Python 3.12.16 si ces versions ne sont pas déjà là, puis compile secscanner.</span></li>
+          <li class="card"><small>Étape 1</small><strong>Lancer la commande</strong><span>curl récupère <code>install.sh</code>. Le script pose le binaire de la release et Python 3.12.16 si cette version manque.</span></li>
           <li class="card"><small>Étape 2</small><strong>Moteurs</strong><span>Gitleaks, Trivy, Semgrep et Checkov sont installés dans la foulée. Un moteur déjà présent n'est pas retéléchargé.</span></li>
           <li class="card"><small>Étape 3</small><strong>Ouvrir l'interface</strong><span>Lancez <code>secscanner</code>. Les moteurs encore absents s'installent aussi à ce moment-là.</span></li>
         </ol>

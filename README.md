@@ -14,15 +14,15 @@ Le projet analysé n'est pas exécuté. Aucune commande ne passe par un shell. U
 
 ## Installation
 
-Une commande suffit. Rien à installer avant :
+Une commande suffit. Rien à cloner :
 
 ```bash
-./install.sh
+curl -fsSL https://raw.githubusercontent.com/alexandrebouttierdev/secscanner/main/install.sh | bash
 ```
 
-Le binaire est placé dans `~/.local/bin/secscanner`. Pour un autre répertoire : `PREFIX=/usr/local ./install.sh`.
+Le binaire publié est placé dans `~/.local/bin/secscanner`. Pour un autre répertoire : `curl -fsSL … | PREFIX=/usr/local bash`.
 
-La commande installe Go 1.26.12 et Python 3.12.16 dans `~/.local` lorsque ces versions manquent, ou lorsqu'une version plus ancienne est la seule présente. Une version déjà suffisante est conservée. Gitleaks et Trivy sont vérifiés avec l'empreinte publiée par leur projet. Semgrep et Checkov s'installent avec ce Python. Le moteur `inventory` est déjà dans le binaire.
+La commande vérifie l'empreinte du binaire. Elle installe Python 3.12.16 si cette version manque, puis Gitleaks, Trivy, Semgrep et Checkov. Depuis un clone du dépôt, `./install.sh` compile secscanner au lieu de télécharger la release.
 
 Lancer `secscanner` installe aussi les moteurs encore absents.
 
