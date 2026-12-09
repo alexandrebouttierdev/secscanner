@@ -1,6 +1,10 @@
 # Moteurs externes
 
-secscanner ne télécharge pas ces outils et ne les lance jamais via un shell. Le binaire est résolu avec `LookPath` ou un chemin absolu de configuration, puis écarté s'il se trouve dans le projet analysé.
+Au démarrage, secscanner installe les quatre moteurs s'ils manquent. `./install.sh` compile le binaire et lance cette même installation. Le binaire est résolu avec `LookPath` ou le chemin absolu enregistré, puis écarté s'il se trouve dans le projet analysé. Aucun moteur n'est lancé via un shell.
+
+Gitleaks et Trivy viennent de leur publication GitHub, vérifiée avec le fichier d'empreintes. Semgrep et Checkov sont installés par pip dans un environnement Python dédié, aux versions fixées par le programme.
+
+`inventory` est intégré. Il ne figure pas dans les commandes externes.
 
 ## Gitleaks
 

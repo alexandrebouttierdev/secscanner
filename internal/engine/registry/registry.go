@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 	"time"
 
@@ -17,10 +18,16 @@ import (
 	"github.com/alexandrebouttierdev/secscanner/internal/engine/checkov"
 	"github.com/alexandrebouttierdev/secscanner/internal/engine/executor"
 	"github.com/alexandrebouttierdev/secscanner/internal/engine/gitleaks"
+	"github.com/alexandrebouttierdev/secscanner/internal/engine/native"
 	"github.com/alexandrebouttierdev/secscanner/internal/engine/semgrep"
 	"github.com/alexandrebouttierdev/secscanner/internal/engine/trivy"
 	"github.com/alexandrebouttierdev/secscanner/internal/model"
 )
+
+// localScanner is an engine compiled into secscanner. It does not exec a binary.
+type localScanner interface {
+	Scan(target string, limit int) ([]model.Finding, []byte, error)
+}
 
 // ErrUnavailable means the binary is not installed. Callers map it to the
 // engine status unavailable, which is distinct from a crash.
@@ -47,6 +54,7 @@ func New(cfg config.Config) *Registry {
 	return &Registry{
 		cfg: cfg,
 		adapters: []engine.Adapter{
+			native.Adapter{},
 			gitleaks.Adapter{},
 			trivy.Adapter{},
 			semgrep.Adapter{},
@@ -111,6 +119,12 @@ func (r *Registry) detectOne(ctx context.Context, a engine.Adapter) model.Engine
 		Enabled:     ec.Enabled,
 		InstallHint: a.InstallHint(),
 	}
+	if _, ok := a.(localScanner); ok {
+		info.Availability = model.AvailabilityAvailable
+		info.Version = model.AppVersion
+		info.Message = "intégré"
+		return info
+	}
 	bin, err := resolveBinary(ec.Binary, a.DefaultBinary(), "")
 	if err != nil {
 		info.Availability = model.AvailabilityUnavailable
@@ -138,6 +152,13 @@ func (r *Registry) Run(ctx context.Context, name, target string) (Output, error)
 		return Output{}, fmt.Errorf("moteur inconnu: %s", name)
 	}
 	ec, _ := r.cfg.Engine(name)
+	if local, ok := a.(localScanner); ok {
+		findings, raw, err := local.Scan(target, r.cfg.Scan.MaxFindings)
+		if err != nil {
+			return Output{}, err
+		}
+		return Output{Findings: findings, Raw: raw, Version: model.AppVersion, ExitCode: 0}, nil
+	}
 	bin, err := resolveBinary(ec.Binary, a.DefaultBinary(), target)
 	if err != nil {
 		return Output{}, err
@@ -236,13 +257,30 @@ func resolveBinary(configured, name, target string) (string, error) {
 }
 
 func within(root, path string) bool {
-	root = filepath.Clean(root)
-	path = filepath.Clean(path)
+	root = canonical(root)
+	path = canonical(path)
 	rel, err := filepath.Rel(root, path)
 	if err != nil {
 		return false
 	}
+	if runtime.GOOS == "windows" {
+		rel = strings.ToLower(rel)
+	}
 	return rel == "." || !strings.HasPrefix(rel, "..")
+}
+
+// canonical resolves short names and symlinks so a project path and a
+// binary path are compared on the same spelling.
+func canonical(path string) string {
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return filepath.Clean(path)
+	}
+	resolved, err := filepath.EvalSymlinks(abs)
+	if err != nil {
+		return abs
+	}
+	return resolved
 }
 
 var versionRE = regexp.MustCompile(`v?(\d+\.\d+\.\d+)`)

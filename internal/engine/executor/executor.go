@@ -63,6 +63,8 @@ func Run(ctx context.Context, req Request) (Result, error) {
 	}
 	if req.Env != nil {
 		cmd.Env = req.Env
+	} else {
+		cmd.Env = platform.ScrubEnv(os.Environ())
 	}
 	stdout := &limited{max: req.OutputLimit}
 	stderr := &limited{max: req.OutputLimit}
@@ -73,6 +75,7 @@ func Run(ctx context.Context, req Request) (Result, error) {
 	if err := cmd.Start(); err != nil {
 		return Result{}, fmt.Errorf("démarrage: %w", err)
 	}
+	_ = platform.Constrain(cmd.Process.Pid)
 	tree, err := platform.Track(cmd.Process)
 	if err != nil {
 		_ = cmd.Process.Kill()

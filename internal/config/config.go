@@ -80,6 +80,7 @@ type Config struct {
 	Comparison ComparisonConfig `yaml:"comparison" json:"comparison"`
 	Logging    LoggingConfig    `yaml:"logging" json:"logging"`
 	Secrets    SecretsConfig    `yaml:"secrets" json:"secrets"`
+	Policy     PolicyConfig     `yaml:"policy" json:"policy"`
 }
 
 // ScanConfig groups execution limits. All of them apply on the next scan.
@@ -103,12 +104,21 @@ type EngineConfig struct {
 	SkipDBUpdate bool `yaml:"skip_db_update,omitempty" json:"skip_db_update,omitempty"`
 }
 
-// EnginesConfig lists the four MVP engines.
+// EnginesConfig lists the external engines and the built-in inventory engine.
 type EnginesConfig struct {
-	Gitleaks EngineConfig `yaml:"gitleaks" json:"gitleaks"`
-	Trivy    EngineConfig `yaml:"trivy" json:"trivy"`
-	Semgrep  EngineConfig `yaml:"semgrep" json:"semgrep"`
-	Checkov  EngineConfig `yaml:"checkov" json:"checkov"`
+	Gitleaks  EngineConfig `yaml:"gitleaks" json:"gitleaks"`
+	Trivy     EngineConfig `yaml:"trivy" json:"trivy"`
+	Semgrep   EngineConfig `yaml:"semgrep" json:"semgrep"`
+	Checkov   EngineConfig `yaml:"checkov" json:"checkov"`
+	Inventory EngineConfig `yaml:"inventory" json:"inventory"`
+}
+
+// PolicyConfig is the local compliance rule set. It does not change scan
+// status and it does not resolve vulnerabilities.
+type PolicyConfig struct {
+	MaxOpenCritical  int `yaml:"max_open_critical" json:"max_open_critical"`
+	MaxOpenHigh      int `yaml:"max_open_high" json:"max_open_high"`
+	AcceptedRiskDays int `yaml:"accepted_risk_days" json:"accepted_risk_days"`
 }
 
 // ComparisonConfig controls the worker pool. Worker count and backoff apply
@@ -147,10 +157,16 @@ func Default() Config {
 			MaxFindings:        10000,
 		},
 		Engines: EnginesConfig{
-			Gitleaks: EngineConfig{Enabled: true, Timeout: Duration(2 * time.Minute)},
-			Trivy:    EngineConfig{Enabled: true, Timeout: Duration(10 * time.Minute)},
-			Semgrep:  EngineConfig{Enabled: true, Timeout: Duration(15 * time.Minute), Rules: "auto"},
-			Checkov:  EngineConfig{Enabled: true, Timeout: Duration(10 * time.Minute)},
+			Gitleaks:  EngineConfig{Enabled: true, Timeout: Duration(2 * time.Minute)},
+			Trivy:     EngineConfig{Enabled: true, Timeout: Duration(10 * time.Minute)},
+			Semgrep:   EngineConfig{Enabled: true, Timeout: Duration(15 * time.Minute), Rules: "auto"},
+			Checkov:   EngineConfig{Enabled: true, Timeout: Duration(10 * time.Minute)},
+			Inventory: EngineConfig{Enabled: true, Timeout: Duration(2 * time.Minute)},
+		},
+		Policy: PolicyConfig{
+			MaxOpenCritical:  0,
+			MaxOpenHigh:      10,
+			AcceptedRiskDays: 90,
 		},
 		Comparison: ComparisonConfig{
 			Workers:     0,
@@ -178,14 +194,16 @@ func (c Config) Engine(name string) (EngineConfig, bool) {
 		return c.Engines.Semgrep, true
 	case "checkov":
 		return c.Engines.Checkov, true
+	case "inventory":
+		return c.Engines.Inventory, true
 	default:
 		return EngineConfig{}, false
 	}
 }
 
-// Names is the stable engine order.
+// Names is the stable engine order. inventory is the built-in engine.
 func Names() []string {
-	return []string{"gitleaks", "trivy", "semgrep", "checkov"}
+	return []string{"gitleaks", "trivy", "semgrep", "checkov", "inventory"}
 }
 
 // Backoff returns the parsed comparison delays. Index 0 is the wait after
@@ -268,6 +286,15 @@ func Validate(c *Config) error {
 	if c.Logging.MaxArchives < 1 || c.Logging.MaxArchives > 100 {
 		return fmt.Errorf("logging.max_archives hors limites")
 	}
+	if c.Policy.MaxOpenCritical < 0 || c.Policy.MaxOpenCritical > 10000 {
+		return fmt.Errorf("policy.max_open_critical hors limites")
+	}
+	if c.Policy.MaxOpenHigh < 0 || c.Policy.MaxOpenHigh > 100000 {
+		return fmt.Errorf("policy.max_open_high hors limites")
+	}
+	if c.Policy.AcceptedRiskDays < 1 || c.Policy.AcceptedRiskDays > 3650 {
+		return fmt.Errorf("policy.accepted_risk_days hors limites (1 à 3650)")
+	}
 	return nil
 }
 
@@ -313,9 +340,11 @@ func stringsContainNewLine(s string) bool {
 
 // Parse decodes YAML with unknown fields rejected, then validates.
 func Parse(data []byte) (Config, error) {
+	// Start from Default so a file written by an older version keeps the new
+	// fields (inventory, policy) when it does not mention them.
+	c := Default()
 	dec := yaml.NewDecoder(bytes.NewReader(data))
 	dec.KnownFields(true)
-	var c Config
 	if err := dec.Decode(&c); err != nil {
 		return Config{}, fmt.Errorf("yaml: %w", err)
 	}

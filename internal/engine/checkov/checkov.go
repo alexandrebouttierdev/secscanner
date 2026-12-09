@@ -23,7 +23,7 @@ func (Adapter) Domain() string        { return "infrastructure as code" }
 func (Adapter) DefaultBinary() string { return "checkov" }
 func (Adapter) VersionArgs() []string { return []string{"--version"} }
 func (Adapter) InstallHint() string {
-	return "Installer Checkov localement : https://www.checkov.io/2.Basics/Installing%20Checkov.html"
+	return "Installé automatiquement au démarrage s'il manque. Python 3 est requis."
 }
 
 // Args writes JSON to reportPath. The path is a flag value, not a shell string.

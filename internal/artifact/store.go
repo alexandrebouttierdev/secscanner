@@ -14,10 +14,11 @@ import (
 
 // Allow engines whose artifact file name is fixed. This blocks path traversal.
 var allowed = map[string]string{
-	"gitleaks": "gitleaks.sanitized.json",
-	"trivy":    "trivy.sanitized.json",
-	"semgrep":  "semgrep.sanitized.json",
-	"checkov":  "checkov.sanitized.json",
+	"gitleaks":  "gitleaks.sanitized.json",
+	"trivy":     "trivy.sanitized.json",
+	"semgrep":   "semgrep.sanitized.json",
+	"checkov":   "checkov.sanitized.json",
+	"inventory": "inventory.sanitized.json",
 }
 
 // Saved is the file that was actually written.

@@ -108,9 +108,9 @@ func (s *Store) UpdateVulnerability(ctx context.Context, v model.Vulnerability, 
 	}
 	if _, err := tx.ExecContext(ctx, `
 		UPDATE vulnerability_records
-		SET status = ?, justification = ?, assignee = ?, last_seen_at = ?, resolved_at = ?, title = ?, severity = ?, file_path = ?
+		SET status = ?, justification = ?, assignee = ?, last_seen_at = ?, resolved_at = ?, expires_at = ?, title = ?, severity = ?, file_path = ?
 		WHERE id = ?`,
-		string(v.Status), v.Justification, v.Assignee, model.FormatTime(v.LastSeenAt), nullTime(v.ResolvedAt),
+		string(v.Status), v.Justification, v.Assignee, model.FormatTime(v.LastSeenAt), nullTime(v.ResolvedAt), nullTime(v.ExpiresAt),
 		v.Title, sev, v.FilePath, v.ID); err != nil {
 		return err
 	}

@@ -1,15 +1,14 @@
 #!/usr/bin/env bash
-# Installe le binaire secscanner pour l'utilisateur courant.
-# Le compilateur Go indiqué dans go.mod est téléchargé par la commande go si besoin.
-# Gitleaks, Trivy, Semgrep et Checkov ne sont pas installés : le cahier des charges
-# réserve leur installation à la machine, sans téléchargement automatique.
+# Une commande installe secscanner et les quatre moteurs externes.
+# Go compile le binaire. Gitleaks et Trivy sont vérifiés par leur empreinte.
+# Semgrep et Checkov sont installés dans un environnement Python dédié.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$root"
 
 if ! command -v go >/dev/null 2>&1; then
-  echo "Go est requis. Installez-le depuis https://go.dev/dl/ puis relancez ce script." >&2
+  echo "Go est requis. Installez-le depuis https://go.dev/dl/ puis relancez ./install.sh." >&2
   exit 1
 fi
 
@@ -31,22 +30,22 @@ echo "Compilation vers ${dest}"
 go build -o "$dest" ./cmd/secscanner
 chmod 755 "$dest"
 
-echo "secscanner est installé."
+if [ "${INSTALL_ENGINES:-1}" = "1" ]; then
+  if ! command -v python3 >/dev/null 2>&1 && ! command -v python >/dev/null 2>&1; then
+    echo "Python 3 est requis pour Semgrep et Checkov : https://www.python.org/downloads/" >&2
+    exit 1
+  fi
+  echo "Installation de Gitleaks, Trivy, Semgrep et Checkov…"
+  "$dest" install all
+fi
+
+echo "secscanner est prêt."
 case ":${PATH}:" in
-  *":${bindir}:"*) ;;
+  *":${bindir}:"*)
+    echo "Lancez : secscanner"
+    ;;
   *)
-    echo "Ajoutez ce répertoire au PATH :"
+    echo "Ajoutez ce répertoire au PATH, puis lancez secscanner :"
     echo "  export PATH=\"${bindir}:\$PATH\""
     ;;
 esac
-
-cat <<'EOF'
-
-Les moteurs d'analyse restent à installer séparément. Un moteur absent
-n'empêche pas les autres de tourner. Pages officielles :
-
-  Gitleaks  https://github.com/gitleaks/gitleaks#installing
-  Trivy     https://trivy.dev/docs/latest/getting-started/installation/
-  Semgrep   https://semgrep.dev/docs/getting-started/
-  Checkov   https://www.checkov.io/2.Basics/Installing%20Checkov.html
-EOF

@@ -8,7 +8,12 @@ import (
 	"fmt"
 	"os/exec"
 	"strings"
+	"time"
 )
+
+// securityTimeout bounds keychain calls. A locked keychain or a missing
+// dialog must not freeze application startup.
+const securityTimeout = 15 * time.Second
 
 // securityStore uses /usr/bin/security in interactive mode so the secret
 // travels on stdin. It is never placed in argv, where it would be visible
@@ -26,6 +31,8 @@ func openNative() (Store, error) {
 }
 
 func (s *securityStore) Get(ctx context.Context, account string) (string, error) {
+	ctx, cancel := context.WithTimeout(ctx, securityTimeout)
+	defer cancel()
 	// find-generic-password -w prints the password on stdout. The account
 	// and service are fixed, validated tokens, not the secret.
 	cmd := exec.CommandContext(ctx, s.bin, "find-generic-password", "-s", "secscanner", "-a", account, "-w")
@@ -43,6 +50,8 @@ func (s *securityStore) Put(ctx context.Context, account, secret string) error {
 		return err
 	}
 	line := fmt.Sprintf("add-generic-password -U -s secscanner -a %s -w %s\n", account, quoted)
+	ctx, cancel := context.WithTimeout(ctx, securityTimeout)
+	defer cancel()
 	cmd := exec.CommandContext(ctx, s.bin, "-i")
 	cmd.Stdin = strings.NewReader(line)
 	if out, err := cmd.CombinedOutput(); err != nil {
@@ -52,6 +61,8 @@ func (s *securityStore) Put(ctx context.Context, account, secret string) error {
 }
 
 func (s *securityStore) Delete(ctx context.Context, account string) error {
+	ctx, cancel := context.WithTimeout(ctx, securityTimeout)
+	defer cancel()
 	cmd := exec.CommandContext(ctx, s.bin, "delete-generic-password", "-s", "secscanner", "-a", account)
 	if out, err := cmd.CombinedOutput(); err != nil {
 		return fmt.Errorf("suppression trousseau: %w (%s)", err, trimOut(out))

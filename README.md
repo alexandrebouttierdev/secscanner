@@ -1,23 +1,35 @@
 # secscanner
 
-Scanner DevSecOps local, en Go, avec une interface terminal. Il lance les moteurs installés sur la machine (Gitleaks, Trivy, Semgrep, Checkov), normalise leurs résultats, les conserve dans SQLite et compare les scans dans le temps.
+Scanner DevSecOps local, en Go, avec une interface terminal. Au lancement, il installe Gitleaks, Trivy, Semgrep et Checkov s'ils manquent, normalise leurs résultats, les conserve dans SQLite et compare les scans dans le temps.
 
 Les analyses et les données restent sur la machine. Le projet analysé n'est pas exécuté. Aucune commande ne passe par un shell.
 
 ## Prérequis
 
 - Go, pour compiler. `go.mod` demande la toolchain Go 1.26.12 : une commande `go` plus ancienne la télécharge.
-- Un ou plusieurs moteurs, installés localement. Un moteur absent n'empêche pas les autres de tourner.
+- Python 3, pour Semgrep et Checkov.
 
 ## Installation
 
-Sous Linux et macOS, et sous Windows avec Git Bash :
+Une commande installe secscanner, Gitleaks, Trivy, Semgrep et Checkov :
 
 ```bash
 ./install.sh
 ```
 
-Le binaire est placé dans `~/.local/bin/secscanner`. Un autre répertoire : `PREFIX=/usr/local ./install.sh`. Le script ne télécharge pas Gitleaks, Trivy, Semgrep ni Checkov. Les pages officielles s'affichent à la fin, et aussi dans l'écran Moteurs. Le détail des commandes est dans [docs/moteurs.md](docs/moteurs.md).
+Le binaire est placé dans `~/.local/bin/secscanner`. Un autre répertoire : `PREFIX=/usr/local ./install.sh`. Lancer `secscanner` installe aussi les moteurs manquants, sans autre commande. Gitleaks et Trivy sont vérifiés avec l'empreinte publiée par leur projet. Semgrep et Checkov sont installés dans un répertoire Python dédié. Le moteur `inventory` est déjà dans le binaire.
+
+## Autres commandes
+
+```bash
+secscanner web
+secscanner vault put nom-du-secret
+secscanner version
+```
+
+`web` ouvre une page de lecture seule sur `127.0.0.1`, avec un jeton affiché une fois. `vault put` lit le secret sur l'entrée standard. Le fichier du coffre est chiffré. La clé reste dans le gestionnaire du système.
+
+Le score part de 100. Une vulnérabilité ouverte retire 25, 10, 4 ou 1 selon Critical, High, Medium et Low. Une sévérité inconnue retire 2. Info ne retire rien. Le détail est dans [docs/adr/0002-jalon-complet.md](docs/adr/0002-jalon-complet.md).
 
 ## Lancer
 
@@ -69,4 +81,4 @@ Dans l'historique, `b` choisit le scan de référence et `c` le compare au scan 
 
 `config.yaml` est validé avant d'être activé. Une écriture invalide ne remplace pas le fichier précédent. Les délais et la concurrence s'appliquent au prochain scan. La rotation des journaux, le nombre de workers et le repli des secrets demandent un redémarrage.
 
-Les choix déjà validés sont dans [SPECIFICATIONS.md](SPECIFICATIONS.md). Les défauts encore provisoires (délai global, backoff, périmètre du scan) sont dans [docs/adr/0001-defauts-provisoires-mvp.md](docs/adr/0001-defauts-provisoires-mvp.md).
+Les choix du produit sont dans [docs/adr/0002-jalon-complet.md](docs/adr/0002-jalon-complet.md). Le cahier des charges est [SPECIFICATIONS.md](SPECIFICATIONS.md).

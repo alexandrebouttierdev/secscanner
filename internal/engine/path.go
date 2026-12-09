@@ -14,17 +14,33 @@ func Rel(root, path string) string {
 	if path == "" {
 		return ""
 	}
-	path = filepath.Clean(path)
-	if filepath.IsAbs(path) {
-		if rel, err := filepath.Rel(root, path); err == nil && rel != "." && !strings.HasPrefix(rel, "..") {
+	cleaned := filepath.Clean(path)
+	if filepath.IsAbs(cleaned) {
+		if rel, err := filepath.Rel(root, cleaned); err == nil && rel != "." && !strings.HasPrefix(rel, "..") {
 			return filepath.ToSlash(rel)
 		}
-		return filepath.ToSlash(filepath.Base(path))
+		return filepath.ToSlash(filepath.Base(cleaned))
 	}
-	if strings.HasPrefix(path, "..") {
-		return filepath.ToSlash(filepath.Base(path))
+	// Checkov reports "/main.tf". On Windows that is not an absolute path,
+	// so it is taken as relative to the scanned directory.
+	slash := filepath.ToSlash(cleaned)
+	if strings.HasPrefix(slash, "/") {
+		trimmed := strings.TrimLeft(slash, "/")
+		if trimmed == "" {
+			return ""
+		}
+		if root != "" {
+			candidate := filepath.Join(root, filepath.FromSlash(trimmed))
+			if rel, err := filepath.Rel(root, candidate); err == nil && rel != "." && !strings.HasPrefix(rel, "..") {
+				return filepath.ToSlash(rel)
+			}
+		}
+		return filepath.ToSlash(filepath.Base(trimmed))
 	}
-	return filepath.ToSlash(path)
+	if strings.HasPrefix(slash, "..") {
+		return filepath.ToSlash(filepath.Base(cleaned))
+	}
+	return slash
 }
 
 // Dedup merges matchable findings that share a fingerprint and keeps every

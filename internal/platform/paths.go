@@ -18,6 +18,7 @@ type Paths struct {
 	ReportsDir   string
 	LogsDir      string
 	LockFile     string
+	VaultFile    string
 }
 
 // Resolve builds the layout under the user config directory.
@@ -37,7 +38,21 @@ func Resolve() (Paths, error) {
 		ReportsDir:   filepath.Join(root, "reports"),
 		LogsDir:      filepath.Join(root, "logs"),
 		LockFile:     filepath.Join(dbDir, "instance.lock"),
+		VaultFile:    filepath.Join(root, "vault.json"),
 	}, nil
+}
+
+// ToolsDir is the cache directory for engines installed by secscanner.
+func ToolsDir() (string, error) {
+	base, err := os.UserCacheDir()
+	if err != nil {
+		return "", fmt.Errorf("répertoire de cache utilisateur: %w", err)
+	}
+	dir := filepath.Join(base, "secscanner", "tools")
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return "", err
+	}
+	return dir, nil
 }
 
 // Ensure creates the directories the application writes to.

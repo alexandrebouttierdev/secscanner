@@ -21,7 +21,7 @@ func (Adapter) Domain() string        { return "secrets" }
 func (Adapter) DefaultBinary() string { return "gitleaks" }
 func (Adapter) VersionArgs() []string { return []string{"version"} }
 func (Adapter) InstallHint() string {
-	return "Installer Gitleaks localement : https://github.com/gitleaks/gitleaks#installing"
+	return "Installé automatiquement au démarrage s'il manque."
 }
 
 // Args builds `gitleaks dir`. --redact keeps secrets out of the tool's own
