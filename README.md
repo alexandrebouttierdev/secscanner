@@ -22,7 +22,7 @@ Une commande suffit. Rien à installer avant :
 
 Le binaire est placé dans `~/.local/bin/secscanner`. Pour un autre répertoire : `PREFIX=/usr/local ./install.sh`.
 
-Si Go n'est pas déjà présent, la commande télécharge une copie dans son cache et s'en sert pour compiler. Cette copie n'est pas installée sur le système. Semgrep et Checkov utilisent un Python déjà présent, ou une copie autonome récupérée de la même façon. Gitleaks et Trivy sont vérifiés avec l'empreinte publiée par leur projet. Le moteur `inventory` est déjà dans le binaire.
+La commande installe Go 1.26.12 et Python 3.12.16 dans `~/.local` lorsque ces versions manquent, ou lorsqu'une version plus ancienne est la seule présente. Une version déjà suffisante est conservée. Gitleaks et Trivy sont vérifiés avec l'empreinte publiée par leur projet. Semgrep et Checkov s'installent avec ce Python. Le moteur `inventory` est déjà dans le binaire.
 
 Lancer `secscanner` installe aussi les moteurs encore absents.
 

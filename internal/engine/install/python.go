@@ -13,7 +13,9 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/alexandrebouttierdev/secscanner/internal/platform"
 )
@@ -21,11 +23,13 @@ import (
 const (
 	semgrepVersion = "1.188.0"
 	checkovVersion = "3.4.14"
-	// CPython autonome (python-build-standalone). Utilisé seulement
-	// quand la machine n'a pas déjà Python 3. L'archive reste dans le
-	// cache des outils, elle n'est pas installée sur le système.
-	pythonRelease = "20261208"
-	pythonCPython = "3.12.16"
+	// CPython autonome (python-build-standalone). Utilisé quand la machine
+	// n'a pas Python 3.12 ou plus récent. install.sh installe la même
+	// version dans le préfixe de l'utilisateur.
+	pythonRelease  = "20261208"
+	pythonCPython  = "3.12.16"
+	minPythonMajor = 3
+	minPythonMinor = 12
 )
 
 // pySnippet is the console entry of each tool. The launcher adds the
@@ -59,16 +63,45 @@ func installDistribution(ctx context.Context, destDir, name string) (string, err
 	}
 }
 
-// findPython uses a Python 3 already on PATH. Otherwise it downloads a
-// private CPython into destDir and returns that interpreter.
+// findPython uses a Python 3.12 or newer already on PATH. Otherwise it
+// downloads the pinned CPython into destDir and returns that interpreter.
 func findPython(ctx context.Context, destDir string) (string, error) {
 	for _, name := range []string{"python3", "python"} {
 		path, err := exec.LookPath(name)
-		if err == nil {
+		if err != nil {
+			continue
+		}
+		if pythonAtLeast(ctx, path, minPythonMajor, minPythonMinor) {
 			return path, nil
 		}
 	}
 	return standalonePython(ctx, destDir)
+}
+
+func pythonAtLeast(ctx context.Context, path string, major, minor int) bool {
+	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, path, "-c", "import sys; print('%d.%d.%d' % sys.version_info[:3])").Output()
+	if err != nil {
+		return false
+	}
+	return versionAtLeast(strings.TrimSpace(string(out)), major, minor)
+}
+
+func versionAtLeast(version string, major, minor int) bool {
+	parts := strings.Split(version, ".")
+	if len(parts) < 2 {
+		return false
+	}
+	gotMajor, err1 := strconv.Atoi(parts[0])
+	gotMinor, err2 := strconv.Atoi(parts[1])
+	if err1 != nil || err2 != nil {
+		return false
+	}
+	if gotMajor != major {
+		return gotMajor > major
+	}
+	return gotMinor >= minor
 }
 
 func standalonePython(ctx context.Context, destDir string) (string, error) {

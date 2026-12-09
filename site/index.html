@@ -218,7 +218,7 @@
         <div class="section-head">
           <span class="kicker">Installation</span>
           <h2>Une commande, puis l'interface.</h2>
-          <p>Rien à installer avant. Le binaire est placé dans <code>~/.local/bin</code>. Pour un autre répertoire : <code>PREFIX=/usr/local ./install.sh</code>.</p>
+          <p>La commande installe Go 1.26.12 et Python 3.12.16 s'ils manquent. Le binaire est placé dans <code>~/.local/bin</code>. Pour un autre répertoire : <code>PREFIX=/usr/local ./install.sh</code>.</p>
         </div>
         <div class="card terminal">
           <div class="terminal-bar">
@@ -228,7 +228,7 @@
           <pre><code>./install.sh</code></pre>
         </div>
         <ol class="steps">
-          <li class="card"><small>Étape 1</small><strong>Lancer la commande</strong><span><code>./install.sh</code> récupère Go et Python s'ils manquent, dans son cache, puis compile secscanner.</span></li>
+          <li class="card"><small>Étape 1</small><strong>Lancer la commande</strong><span><code>./install.sh</code> installe Go 1.26.12 et Python 3.12.16 si ces versions ne sont pas déjà là, puis compile secscanner.</span></li>
           <li class="card"><small>Étape 2</small><strong>Moteurs</strong><span>Gitleaks, Trivy, Semgrep et Checkov sont installés dans la foulée. Un moteur déjà présent n'est pas retéléchargé.</span></li>
           <li class="card"><small>Étape 3</small><strong>Ouvrir l'interface</strong><span>Lancez <code>secscanner</code>. Les moteurs encore absents s'installent aussi à ce moment-là.</span></li>
         </ol>

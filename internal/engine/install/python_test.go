@@ -58,6 +58,15 @@ func TestInstallPyWritesLauncherAfterPip(t *testing.T) {
 	}
 }
 
+func TestVersionAtLeast(t *testing.T) {
+	if !versionAtLeast("3.12.16", 3, 12) || !versionAtLeast("3.13.0", 3, 12) {
+		t.Fatal("3.12 and newer must pass")
+	}
+	if versionAtLeast("3.11.9", 3, 12) || versionAtLeast("2.7.18", 3, 12) || versionAtLeast("nope", 3, 12) {
+		t.Fatal("older or unreadable versions must fail")
+	}
+}
+
 func TestPythonArchiveKnownPlatforms(t *testing.T) {
 	name, sum, err := pythonArchive("linux", "amd64")
 	if err != nil {
