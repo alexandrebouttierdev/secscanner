@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>secscanner — scanner DevSecOps local</title>
+  <meta name="description" content="secscanner installe Gitleaks, Trivy, Semgrep et Checkov, lance les analyses sur la machine et compare les scans dans le temps.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="wrap top">
+    <span>secscanner</span>
+    <nav>
+      <a href="#apercu">Aperçu</a>
+      <a href="#fonctions">Fonctions</a>
+      <a href="#installation">Installation</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="wrap hero">
+      <p class="eyebrow">Scanner DevSecOps</p>
+      <h1>Les analyses restent sur la machine.</h1>
+      <p class="lead">secscanner installe Gitleaks, Trivy, Semgrep et Checkov s'ils manquent, normalise leurs constats, les conserve dans SQLite et les compare dans le temps. Le projet analysé n'est pas exécuté. Aucune commande ne passe par un shell.</p>
+      <div class="install" id="installation">
+        <p>Go et Python 3, puis une commande.</p>
+        <pre><code>./install.sh</code></pre>
+      </div>
+      <div class="actions">
+        <a class="btn" href="https://github.com/alexandrebouttierdev/secscanner">Code source</a>
+        <a class="btn ghost" href="#apercu">Voir l'interface</a>
+      </div>
+    </section>
+
+    <section class="wrap" id="apercu">
+      <h2>L'interface</h2>
+      <p class="sub">Captures de l'interface terminal réelle, avec un jeu de données nommé <code>exemple</code>. Aucun secret n'est affiché. Le score de 80 et la conformité incomplète viennent de ce jeu : une sévérité inconnue reste inconnue.</p>
+      <figure class="shot">
+        <img src="screenshots/tableau.png" alt="Tableau de bord secscanner : score 80, conformité incomplète, cinq moteurs disponibles et deux scans du projet exemple.">
+        <figcaption>Tableau de bord. Les moteurs déjà présents ne sont pas retéléchargés.</figcaption>
+      </figure>
+      <div class="grid">
+        <figure class="shot">
+          <img src="screenshots/constats.png" alt="Liste des constats d'un scan : Checkov, Trivy, Gitleaks et Semgrep, avec une sévérité inconnue laissée inconnue.">
+          <figcaption>Constats d'un scan. JSON, SARIF et HTML s'exportent depuis cet écran.</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="screenshots/vulnerabilites.png" alt="Vulnérabilités suivies : quatre ouvertes et un risque accepté. Une disparition ne résout rien toute seule.">
+          <figcaption>Vulnérabilités suivies. Une disparition ne passe jamais seule le statut à résolu.</figcaption>
+        </figure>
+      </div>
+      <figure class="shot">
+        <img src="screenshots/comparaisons.png" alt="Comparaison automatique terminée : un constat nouveau, deux persistants, un non observé.">
+        <figcaption>Comparaison. <code>not_observed</code> signifie absent de ce scan, pas corrigé.</figcaption>
+      </figure>
+    </section>
+
+    <section class="wrap" id="fonctions">
+      <h2>Ce que fait le scanner</h2>
+      <p class="sub">Tout reste dans le dossier de configuration de l'utilisateur. Une seconde instance qui vise le même répertoire s'arrête.</p>
+      <div class="cards">
+        <article class="card">
+          <h3>Moteurs installés seuls</h3>
+          <p>Au démarrage, et avant un scan, les moteurs absents sont téléchargés. Gitleaks et Trivy sont vérifiés par leur empreinte. Semgrep et Checkov passent par pip, dans un répertoire dédié. L'inventaire est déjà dans le binaire.</p>
+        </article>
+        <article class="card">
+          <h3>Cinq regards</h3>
+          <p>Secrets, vulnérabilités, analyse statique, infrastructure as code, et un inventaire local des noms <code>.env</code>, des clés privées et des Dockerfile qui tournent en root. Le contenu des secrets n'est pas lu.</p>
+        </article>
+        <article class="card">
+          <h3>Mémoire des scans</h3>
+          <p>Les constats sont normalisés et conservés. La comparaison distingue nouveau, persistant, non observé et réapparu. Seul un moteur terminé de façon fiable sert de référence.</p>
+        </article>
+        <article class="card">
+          <h3>Score et politique</h3>
+          <p>Le score part de 100. Une vulnérabilité ouverte retire 25, 10, 4, 1 ou 2 selon Critical, High, Medium, Low et inconnu. La conformité est conforme, non conforme ou incomplète. Ce n'est pas une certification.</p>
+        </article>
+        <article class="card">
+          <h3>Coffre local</h3>
+          <p><code>secscanner vault put</code> lit un secret sur l'entrée standard. Le fichier ne contient que du texte chiffré. La clé reste dans le gestionnaire du système.</p>
+        </article>
+        <article class="card">
+          <h3>Page locale</h3>
+          <p><code>secscanner web</code> sert une lecture seule sur <code>127.0.0.1</code>, avec un jeton affiché une fois. L'interface principale reste le terminal.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="wrap">
+      <h2>Installation</h2>
+      <p class="sub">Le binaire est placé dans <code>~/.local/bin/secscanner</code>. Un autre répertoire : <code>PREFIX=/usr/local ./install.sh</code>.</p>
+      <ol class="steps">
+        <li><span class="num">01</span><div>Installer Go et Python 3. La toolchain demandée est Go 1.26.12 : une commande <code>go</code> plus ancienne la télécharge.</div></li>
+        <li><span class="num">02</span><div>Lancer <code>./install.sh</code>. La commande compile secscanner et installe les quatre moteurs.</div></li>
+        <li><span class="num">03</span><div>Lancer <code>secscanner</code>. Les moteurs encore absents s'installent aussi à ce moment-là, puis l'interface s'ouvre.</div></li>
+      </ol>
+      <table>
+        <thead><tr><th>Commande</th><th>Effet</th></tr></thead>
+        <tbody>
+          <tr><td><code>secscanner</code></td><td>Ouvre l'interface terminal.</td></tr>
+          <tr><td><code>secscanner web</code></td><td>Page de lecture seule sur cette machine.</td></tr>
+          <tr><td><code>secscanner vault put NOM</code></td><td>Range un secret lu sur l'entrée standard.</td></tr>
+          <tr><td><code>secscanner version</code></td><td>Affiche la version.</td></tr>
+        </tbody>
+      </table>
+      <p class="sub">Dans l'interface : <code>d</code> tableau, <code>e</code> moteurs, <code>n</code> scan, <code>h</code> historique, <code>v</code> vulnérabilités, <code>p</code> comparaisons, <code>s</code> réglages, <code>q</code> quitter. Pendant un scan, <code>x</code> annule sans effacer les moteurs déjà terminés.</p>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <p>secscanner est un outil local. L'exécution distribuée et les comptes multi-utilisateurs n'en font pas partie. Le détail des décisions est dans le dépôt : <a href="https://github.com/alexandrebouttierdev/secscanner/blob/main/docs/adr/0002-jalon-complet.md">ADR 0002</a>, <a href="https://github.com/alexandrebouttierdev/secscanner/blob/main/docs/moteurs.md">moteurs</a>, <a href="https://github.com/alexandrebouttierdev/secscanner/blob/main/docs/architecture.md">architecture</a>.</p>
+  </footer>
+</body>
+</html>
