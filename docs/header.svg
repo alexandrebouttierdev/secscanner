@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="340" viewBox="0 0 1200 340" role="img" aria-labelledby="title desc">
+  <title id="title">secscanner</title>
+  <desc id="desc">Scanner DevSecOps local. Les analyses restent sur la machine.</desc>
+  <rect width="1200" height="340" fill="#121614"/>
+  <rect x="28" y="28" width="1144" height="284" fill="none" stroke="#2c3832" stroke-width="1"/>
+  <rect x="28" y="28" width="1144" height="3" fill="#c6a36a"/>
+
+  <g fill="none" stroke="#c6a36a" stroke-width="2.4" stroke-linecap="square">
+    <path d="M118 108h34M118 108v34"/>
+    <path d="M262 108h-34M262 108v34"/>
+    <path d="M118 232h34M118 232v-34"/>
+    <path d="M262 232h-34M262 232v-34"/>
+  </g>
+  <path d="M146 170h88" stroke="#e7e1d4" stroke-width="2"/>
+  <circle cx="190" cy="170" r="3.5" fill="#c6a36a"/>
+  <text x="190" y="268" fill="#8f9a93" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" letter-spacing="3" text-anchor="middle">LOCAL</text>
+
+  <line x1="320" y1="78" x2="320" y2="262" stroke="#2c3832" stroke-width="1"/>
+
+  <text x="360" y="118" fill="#c6a36a" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" letter-spacing="4.5">SCANNER DEVSECOPS</text>
+  <text x="356" y="196" fill="#f4f0e6" font-family="Georgia, 'Iowan Old Style', Palatino, 'Palatino Linotype', serif" font-size="84">secscanner</text>
+  <text x="360" y="242" fill="#b7c2bb" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16" letter-spacing="0.4">Les analyses restent sur la machine.</text>
+
+  <line x1="980" y1="96" x2="980" y2="250" stroke="#2c3832" stroke-width="1"/>
+  <g fill="#8f9a93" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" letter-spacing="1.6">
+    <text x="1004" y="118" fill="#c6a36a" letter-spacing="2.4">MOTEURS</text>
+    <text x="1004" y="156">Gitleaks</text>
+    <text x="1004" y="180">Trivy</text>
+    <text x="1004" y="204">Semgrep</text>
+    <text x="1004" y="228">Checkov</text>
+    <text x="1004" y="252">Inventaire</text>
+  </g>
+</svg>
