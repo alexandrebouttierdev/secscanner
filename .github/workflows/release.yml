@@ -24,4 +24,4 @@ jobs:
         run: |
           gh release create "${GITHUB_REF_NAME}" dist/* \
             --title "${GITHUB_REF_NAME}" \
-            --notes "Binaires secscanner pour Linux, Windows et macOS. Les moteurs externes ne sont pas inclus."
+            --notes "Interface terminal revue : onglets, cartes et statuts en français. L'installation par curl récupère ce binaire. Python et les moteurs sont installés s'ils manquent. Binaires pour Linux, Windows et macOS. Les moteurs externes ne sont pas inclus."
