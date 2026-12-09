@@ -1,0 +1,20 @@
+name: test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+      - run: go test ./...
+      - name: cross-compile
+        run: |
+          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -o /tmp/secscanner.exe ./cmd/secscanner
+          CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -o /tmp/secscanner-darwin ./cmd/secscanner
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -o /tmp/secscanner-arm64 ./cmd/secscanner

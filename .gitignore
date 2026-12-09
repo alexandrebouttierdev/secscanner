@@ -1,0 +1,8 @@
+/bin/
+/dist/
+/coverage.out
+*.db
+*.db-wal
+*.db-shm
+/secscanner
+.DS_Store
