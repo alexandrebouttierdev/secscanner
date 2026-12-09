@@ -45,14 +45,14 @@ func findPython() (string, error) {
 			return path, nil
 		}
 	}
-	return "", fmt.Errorf("Python 3 est requis pour Semgrep et Checkov : https://www.python.org/downloads/")
+	return "", fmt.Errorf("interpréteur Python 3 requis pour Semgrep et Checkov : https://www.python.org/downloads/")
 }
 
 // installPy installs distribution with pip --target and writes a Python
 // launcher. The interpreter is executed directly, without a shell.
 func installPy(ctx context.Context, python, destDir, distribution, version string) (string, error) {
 	if python == "" {
-		return "", fmt.Errorf("Python 3 est requis pour %s", distribution)
+		return "", fmt.Errorf("interpréteur Python 3 requis pour %s", distribution)
 	}
 	snippet, ok := pySnippet[distribution]
 	if !ok {
