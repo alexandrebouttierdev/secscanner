@@ -164,7 +164,7 @@ func TestPartialScanKeepsFindingsAndDoesNotResolveOnAbsence(t *testing.T) {
 	if records[0].Status != model.VulnOpen {
 		t.Fatal("not_observed must not resolve the vulnerability")
 	}
-	if err := vulns.Transition(ctx, records[0].ID, model.VulnResolved, "corrigé manuellement", time.Now()); err != nil {
+	if err := vulns.Transition(ctx, records[0].ID, model.VulnResolved, "corrigé manuellement", time.Now(), 0); err != nil {
 		t.Fatal(err)
 	}
 

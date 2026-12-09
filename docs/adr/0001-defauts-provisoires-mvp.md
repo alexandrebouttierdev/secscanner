@@ -1,6 +1,6 @@
 # ADR 0001 — Défauts provisoires du MVP
 
-Statut : provisoire. Ces choix rendent le projet exécutable. Ils ne remplacent pas les décisions déjà validées dans `SPECIFICATIONS.md`. Les points encore ouverts du cahier des charges restent ouverts : ce document enregistre seulement le comportement implémenté en attendant un arbitrage.
+Statut : historique. Les choix de ce document ont été repris comme décisions du produit dans [ADR 0002](0002-jalon-complet.md). Le texte ci-dessous décrit le comportement qui a servi de base.
 
 ## Périmètre d'un scan
 

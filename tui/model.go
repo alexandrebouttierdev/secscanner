@@ -150,6 +150,10 @@ type startedMsg struct {
 }
 type infoMsg struct{ text string }
 type errMsg struct{ err error }
+type installMsg struct {
+	path string
+	err  error
+}
 type closedScan struct{}
 
 func loadDash(svc *app.Service) tea.Cmd {
@@ -229,6 +233,13 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		var cmd tea.Cmd
 		m.spinner, cmd = m.spinner.Update(msg)
 		return m, cmd
+	case installMsg:
+		if msg.err != nil {
+			m.errMsg = msg.err.Error()
+			return m, nil
+		}
+		m.info = "installé : " + msg.path
+		return m, loadEngines(m.svc)
 	case dashMsg:
 		if msg.err != nil {
 			m.errMsg = msg.err.Error()
@@ -430,10 +441,30 @@ func (m Model) onKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m.onVulns(msg)
 	case screenSettings:
 		return m.onSettings(msg)
-	case screenEngines, screenDash:
+	case screenEngines:
+		return m.onEngines(msg)
+	case screenDash:
 		return m.move(msg, m.listLen()), nil
 	}
 	return m, nil
+}
+
+func (m Model) onEngines(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	m = m.move(msg, len(m.engines))
+	if msg.String() != "i" || len(m.engines) == 0 {
+		return m, nil
+	}
+	name := m.engines[m.cursor].Name
+	if name == "inventory" {
+		m.info = "inventory est intégré au binaire"
+		return m, nil
+	}
+	m.info = "installation de " + name
+	svc := m.svc
+	return m, func() tea.Msg {
+		path, err := svc.InstallEngine(context.Background(), name)
+		return installMsg{path: path, err: err}
+	}
 }
 
 func (m Model) refresh() (tea.Model, tea.Cmd) {

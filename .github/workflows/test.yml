@@ -25,6 +25,21 @@ jobs:
           PREFIX="$prefix" ./install.sh
           "$prefix/bin/secscanner" version
 
+  unit-tests-os:
+    name: Tests unitaires (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.12"
+      - name: Tests unitaires
+        run: go test -count=1 ./...
+
   code-quality:
     name: Qualité du code
     runs-on: ubuntu-latest
@@ -63,6 +78,17 @@ jobs:
         run: |
           go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
           "$(go env GOPATH)/bin/govulncheck" ./...
+
+  real-engines:
+    name: Moteurs réels
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.12"
+      - name: Gitleaks officiel
+        run: go test -tags live -count=1 -timeout 5m ./internal/engine/install
 
   compile:
     name: Compilation

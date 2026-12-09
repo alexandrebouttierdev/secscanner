@@ -54,6 +54,18 @@ func (m Model) viewDash() string {
 	b.WriteString(titleStyle.Render("Tableau de bord"))
 	b.WriteString("\n")
 	b.WriteString(fmt.Sprintf("Scans %d\n", m.dash.Scans))
+	if m.dash.Policy == "" {
+		b.WriteString(mutedStyle.Render("Score en cours…"))
+		b.WriteString("\n")
+	} else {
+		b.WriteString(fmt.Sprintf("Score %d\n", m.dash.Score))
+		b.WriteString(policyLine(m.dash.Policy))
+		b.WriteString("\n")
+		for _, reason := range m.dash.PolicyReasons {
+			b.WriteString(mutedStyle.Render(reason))
+			b.WriteString("\n")
+		}
+	}
 	b.WriteString("Sévérités : ")
 	if len(m.dash.Severities) == 0 {
 		b.WriteString(mutedStyle.Render("aucune observation"))
@@ -98,6 +110,19 @@ func (m Model) viewDash() string {
 	return b.String()
 }
 
+func policyLine(status string) string {
+	switch status {
+	case "compliant":
+		return okStyle.Render("Conformité : conforme")
+	case "non_compliant":
+		return errStyle.Render("Conformité : non conforme")
+	case "incomplete":
+		return warnStyle.Render("Conformité : incomplète")
+	default:
+		return mutedStyle.Render("Conformité : " + status)
+	}
+}
+
 func availability(a model.Availability) string {
 	switch a {
 	case model.AvailabilityAvailable:
@@ -115,7 +140,7 @@ func (m Model) viewEngines() string {
 	var b strings.Builder
 	b.WriteString(titleStyle.Render("Moteurs"))
 	b.WriteString("\n")
-	b.WriteString(mutedStyle.Render("Installation locale obligatoire. Un moteur absent ne bloque pas les autres."))
+	b.WriteString(mutedStyle.Render("i installe Gitleaks ou Trivy après vérification d'empreinte. Un moteur absent ne bloque pas les autres."))
 	b.WriteString("\n\n")
 	if len(m.engines) == 0 {
 		b.WriteString(mutedStyle.Render("Aucun résultat."))

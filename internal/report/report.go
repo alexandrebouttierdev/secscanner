@@ -12,15 +12,18 @@ import (
 	"time"
 
 	"github.com/alexandrebouttierdev/secscanner/internal/model"
+	"github.com/alexandrebouttierdev/secscanner/internal/score"
 )
 
 // WriteJSON writes the findings document and returns its path.
 func WriteJSON(dir, scanID string, findings []model.Finding) (string, error) {
+	scored := score.FromFindings(findings)
 	body, err := json.MarshalIndent(struct {
 		ScanID   string          `json:"scan_id"`
 		Exported string          `json:"exported_at"`
+		Score    int             `json:"score"`
 		Findings []model.Finding `json:"findings"`
-	}{scanID, time.Now().UTC().Format(time.RFC3339), findings}, "", "  ")
+	}{scanID, time.Now().UTC().Format(time.RFC3339), scored.Value, findings}, "", "  ")
 	if err != nil {
 		return "", err
 	}
@@ -44,6 +47,14 @@ func WriteSARIF(dir, scanID string, findings []model.Finding) (string, error) {
 			"ruleId":  ruleID,
 			"level":   sarifLevel(f),
 			"message": map[string]string{"text": f.Description},
+			"properties": map[string]any{
+				"engine":          f.EngineName,
+				"severity":        string(f.Severity),
+				"severityQuality": string(f.SeverityQuality),
+			},
+		}
+		if f.Fingerprint != "" {
+			result["partialFingerprints"] = map[string]string{"secscanner/v1": f.Fingerprint}
 		}
 		if f.FilePath != "" {
 			result["locations"] = []any{map[string]any{
@@ -59,6 +70,7 @@ func WriteSARIF(dir, scanID string, findings []model.Finding) (string, error) {
 	for _, r := range rules {
 		ruleList = append(ruleList, r)
 	}
+	scored := score.FromFindings(findings)
 	doc := map[string]any{
 		"version": "2.1.0",
 		"$schema": "https://json.schemastore.org/sarif-2.1.0.json",
@@ -66,11 +78,16 @@ func WriteSARIF(dir, scanID string, findings []model.Finding) (string, error) {
 			"tool": map[string]any{
 				"driver": map[string]any{
 					"name":    "secscanner",
-					"version": "0.1.0",
+					"version": model.AppVersion,
 					"rules":   ruleList,
 				},
 			},
-			"results": results,
+			"invocations": []any{map[string]any{
+				"executionSuccessful": true,
+				"properties":          map[string]any{"score": scored.Value},
+			}},
+			"properties": map[string]any{"score": scored.Value},
+			"results":    results,
 		}},
 	}
 	body, err := json.MarshalIndent(doc, "", "  ")
@@ -110,11 +127,13 @@ func WriteHTML(dir, scanID string, findings []model.Finding) (string, error) {
 		return "", err
 	}
 	var buf bytes.Buffer
+	scored := score.FromFindings(findings)
 	data := struct {
 		ScanID   string
 		When     string
+		Score    int
 		Findings []model.Finding
-	}{scanID, time.Now().UTC().Format(time.RFC3339), findings}
+	}{scanID, time.Now().UTC().Format(time.RFC3339), scored.Value, findings}
 	if err := tpl.Execute(&buf, data); err != nil {
 		return "", err
 	}
@@ -148,6 +167,7 @@ th { background: #f4f4f4; }
 <body>
 <h1>secscanner</h1>
 <p>Scan {{.ScanID}} — export {{.When}}</p>
+<p>Score de cet export : {{.Score}}. Critical retire 25, High 10, Medium 4, Low 1, une sévérité inconnue retire 2. Info ne change pas le score. Le plancher est 0. Ce chiffre n'est pas une certification.</p>
 <table>
 <tr><th>Moteur</th><th>Sévérité</th><th>Règle</th><th>Fichier</th><th>Titre</th></tr>
 {{range .Findings}}

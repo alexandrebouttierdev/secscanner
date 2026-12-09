@@ -1,6 +1,10 @@
 # Moteurs externes
 
-secscanner ne télécharge pas ces outils et ne les lance jamais via un shell. Le binaire est résolu avec `LookPath` ou un chemin absolu de configuration, puis écarté s'il se trouve dans le projet analysé.
+secscanner ne lance jamais ces outils via un shell. Le binaire est résolu avec `LookPath` ou un chemin absolu de configuration, puis écarté s'il se trouve dans le projet analysé.
+
+`secscanner install gitleaks` et `secscanner install trivy` téléchargent l'archive officielle et la vérifient avec le fichier d'empreintes de la même publication. Semgrep et Checkov n'ont pas cet artefact : ils restent à installer depuis les pages ci-dessous.
+
+`inventory` est intégré. Il ne figure pas dans les commandes externes.
 
 ## Gitleaks
 

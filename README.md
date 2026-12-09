@@ -17,7 +17,28 @@ Sous Linux et macOS, et sous Windows avec Git Bash :
 ./install.sh
 ```
 
-Le binaire est placé dans `~/.local/bin/secscanner`. Un autre répertoire : `PREFIX=/usr/local ./install.sh`. Le script ne télécharge pas Gitleaks, Trivy, Semgrep ni Checkov. Les pages officielles s'affichent à la fin, et aussi dans l'écran Moteurs. Le détail des commandes est dans [docs/moteurs.md](docs/moteurs.md).
+Le binaire est placé dans `~/.local/bin/secscanner`. Un autre répertoire : `PREFIX=/usr/local ./install.sh`. Le script ne télécharge pas Gitleaks, Trivy, Semgrep ni Checkov. Pour ces deux premiers, avec vérification de l'empreinte publiée par le projet :
+
+```bash
+secscanner install gitleaks
+secscanner install trivy
+```
+
+Semgrep et Checkov ne publient pas d'archive avec empreinte. Leurs pages officielles restent dans [docs/moteurs.md](docs/moteurs.md). L'écran Moteurs propose la même installation avec la touche `i`.
+
+Le moteur `inventory` est dans le binaire. Il signale des noms de fichiers et l'instruction USER des Dockerfile, sans lire les fichiers de secrets.
+
+## Autres commandes
+
+```bash
+secscanner web
+secscanner vault put nom-du-secret
+secscanner version
+```
+
+`web` ouvre une page de lecture seule sur `127.0.0.1`, avec un jeton affiché une fois. `vault put` lit le secret sur l'entrée standard. Le fichier du coffre est chiffré. La clé reste dans le gestionnaire du système.
+
+Le score part de 100. Une vulnérabilité ouverte retire 25, 10, 4 ou 1 selon Critical, High, Medium et Low. Une sévérité inconnue retire 2. Info ne retire rien. Le détail est dans [docs/adr/0002-jalon-complet.md](docs/adr/0002-jalon-complet.md).
 
 ## Lancer
 
@@ -69,4 +90,4 @@ Dans l'historique, `b` choisit le scan de référence et `c` le compare au scan 
 
 `config.yaml` est validé avant d'être activé. Une écriture invalide ne remplace pas le fichier précédent. Les délais et la concurrence s'appliquent au prochain scan. La rotation des journaux, le nombre de workers et le repli des secrets demandent un redémarrage.
 
-Les choix déjà validés sont dans [SPECIFICATIONS.md](SPECIFICATIONS.md). Les défauts encore provisoires (délai global, backoff, périmètre du scan) sont dans [docs/adr/0001-defauts-provisoires-mvp.md](docs/adr/0001-defauts-provisoires-mvp.md).
+Les choix du produit sont dans [docs/adr/0002-jalon-complet.md](docs/adr/0002-jalon-complet.md). Le cahier des charges est [SPECIFICATIONS.md](SPECIFICATIONS.md).
