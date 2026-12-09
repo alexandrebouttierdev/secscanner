@@ -91,6 +91,10 @@ Au premier démarrage, l'application crée son répertoire sous le dossier de co
 
 Le verrou d'instance est libéré à la fermeture, et par le système si le processus tombe.
 
+## Site
+
+La présentation, avec les captures de l'interface, est dans [`site/`](site/). GitHub Pages la publie depuis `main` : [secscanner](https://alexandrebouttierdev.github.io/secscanner/).
+
 ## Développer
 
 ```bash
