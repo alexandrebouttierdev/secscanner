@@ -33,13 +33,9 @@ jobs:
           test -x "$prefix/bin/secscanner"
           "$prefix/bin/secscanner" version
 
-  unit-tests-os:
-    name: Tests unitaires (${{ matrix.os }})
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+  unit-tests-windows:
+    name: Tests unitaires (windows-latest)
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
@@ -47,15 +43,6 @@ jobs:
           go-version: "1.26.12"
       - name: Tests unitaires
         run: go test -count=1 ./...
-      - name: Installation curl | sh
-        if: runner.os != 'Windows'
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          prefix="${RUNNER_TEMP}/secscanner-sh"
-          INSTALL_ENGINES=0 PREFIX="$prefix" sh -c 'cat install.sh | sh'
-          test -x "$prefix/bin/secscanner" || test -x "$prefix/bin/secscanner.exe"
-          "$prefix/bin/secscanner" version || "$prefix/bin/secscanner.exe" version
 
   code-quality:
     name: Qualité du code

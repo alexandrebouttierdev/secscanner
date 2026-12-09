@@ -16,7 +16,7 @@ const TimeLayout = "2006-01-02T15:04:05.000000000Z"
 const AlgorithmVersion = "v1"
 
 // AppVersion is the scanner release printed by the CLI and written into reports.
-const AppVersion = "0.2.0"
+const AppVersion = "0.3.0"
 
 func FormatTime(t time.Time) string {
 	if t.IsZero() {
