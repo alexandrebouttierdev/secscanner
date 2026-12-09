@@ -17,10 +17,10 @@ Le projet analysé n'est pas exécuté. Aucune commande ne passe par un shell. U
 Une commande suffit. Rien à cloner :
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/alexandrebouttierdev/secscanner/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/alexandrebouttierdev/secscanner/main/install.sh | sh
 ```
 
-Le binaire publié est placé dans `~/.local/bin/secscanner`. Pour un autre répertoire : `curl -fsSL … | PREFIX=/usr/local bash`.
+Le binaire publié est placé dans `~/.local/bin/secscanner`. Pour un autre répertoire : `curl -fsSL … | PREFIX=/usr/local sh`.
 
 La commande vérifie l'empreinte du binaire. Elle installe Python 3.12.16 si cette version manque, puis Gitleaks, Trivy, Semgrep et Checkov. Depuis un clone du dépôt, `./install.sh` compile secscanner au lieu de télécharger la release.
 
