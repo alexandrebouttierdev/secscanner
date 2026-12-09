@@ -7,26 +7,17 @@ Les analyses et les données restent sur la machine. Le projet analysé n'est pa
 ## Prérequis
 
 - Go, pour compiler. `go.mod` demande la toolchain Go 1.26.12 : une commande `go` plus ancienne la télécharge.
-- Un ou plusieurs moteurs, installés localement. Un moteur absent n'empêche pas les autres de tourner.
+- Python 3, pour Semgrep et Checkov.
 
 ## Installation
 
-Sous Linux et macOS, et sous Windows avec Git Bash :
+Une commande installe secscanner, Gitleaks, Trivy, Semgrep et Checkov :
 
 ```bash
 ./install.sh
 ```
 
-Le binaire est placé dans `~/.local/bin/secscanner`. Un autre répertoire : `PREFIX=/usr/local ./install.sh`. Le script ne télécharge pas Gitleaks, Trivy, Semgrep ni Checkov. Pour ces deux premiers, avec vérification de l'empreinte publiée par le projet :
-
-```bash
-secscanner install gitleaks
-secscanner install trivy
-```
-
-Semgrep et Checkov ne publient pas d'archive avec empreinte. Leurs pages officielles restent dans [docs/moteurs.md](docs/moteurs.md). L'écran Moteurs propose la même installation avec la touche `i`.
-
-Le moteur `inventory` est dans le binaire. Il signale des noms de fichiers et l'instruction USER des Dockerfile, sans lire les fichiers de secrets.
+Le binaire est placé dans `~/.local/bin/secscanner`. Un autre répertoire : `PREFIX=/usr/local ./install.sh`. Gitleaks et Trivy sont vérifiés avec l'empreinte publiée par leur projet. Semgrep et Checkov sont installés dans un environnement Python dédié. Le moteur `inventory` est déjà dans le binaire.
 
 ## Autres commandes
 

@@ -36,7 +36,7 @@ Les moteurs externes restent sans shell, hors de l'arbre analysé, avec délai, 
 
 ## Installation des moteurs
 
-`secscanner install gitleaks` et `secscanner install trivy` téléchargent l'archive GitHub officielle, vérifient le fichier d'empreintes publié à côté, puis enregistrent le chemin absolu. Semgrep et Checkov n'ont pas d'archive avec empreinte : la commande le dit et ne les télécharge pas.
+`./install.sh` est la seule commande d'installation. Elle compile secscanner, télécharge Gitleaks et Trivy en vérifiant leur empreinte, et installe Semgrep et Checkov dans un environnement Python dédié. Les chemins absolus sont enregistrés dans la configuration.
 
 ## Coffre
 

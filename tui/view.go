@@ -140,7 +140,7 @@ func (m Model) viewEngines() string {
 	var b strings.Builder
 	b.WriteString(titleStyle.Render("Moteurs"))
 	b.WriteString("\n")
-	b.WriteString(mutedStyle.Render("i installe Gitleaks ou Trivy après vérification d'empreinte. Un moteur absent ne bloque pas les autres."))
+	b.WriteString(mutedStyle.Render("./install.sh installe tout. i installe le moteur sélectionné. Un moteur absent ne bloque pas les autres."))
 	b.WriteString("\n\n")
 	if len(m.engines) == 0 {
 		b.WriteString(mutedStyle.Render("Aucun résultat."))

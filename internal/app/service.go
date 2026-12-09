@@ -8,6 +8,7 @@ import (
 	"io"
 	"log/slog"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
@@ -418,6 +419,10 @@ func (s *Service) InstallEngine(ctx context.Context, name string) (string, error
 		cfg.Engines.Gitleaks.Binary = path
 	case "trivy":
 		cfg.Engines.Trivy.Binary = path
+	case "semgrep":
+		cfg.Engines.Semgrep.Binary = path
+	case "checkov":
+		cfg.Engines.Checkov.Binary = path
 	default:
 		return "", fmt.Errorf("moteur non installable: %s", name)
 	}
@@ -425,6 +430,21 @@ func (s *Service) InstallEngine(ctx context.Context, name string) (string, error
 		return "", err
 	}
 	return path, nil
+}
+
+// InstallAll installs Gitleaks, Trivy, Semgrep and Checkov.
+// inventory is already part of the binary.
+func (s *Service) InstallAll(ctx context.Context) error {
+	var failed []string
+	for _, name := range []string{"gitleaks", "trivy", "semgrep", "checkov"} {
+		if _, err := s.InstallEngine(ctx, name); err != nil {
+			failed = append(failed, name+": "+err.Error())
+		}
+	}
+	if len(failed) > 0 {
+		return fmt.Errorf("installation incomplète: %s", strings.Join(failed, " | "))
+	}
+	return nil
 }
 
 // SaveSecret stores a value in the application vault. The plaintext is not logged.

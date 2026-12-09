@@ -94,8 +94,8 @@ func TestDownloadVerifiesChecksumAndRejectsTraversal(t *testing.T) {
 	}
 }
 
-func TestSemgrepHasNoChecksummedArchive(t *testing.T) {
-	if _, err := Engine(context.Background(), "semgrep", t.TempDir()); err == nil {
+func TestUnknownEngineIsRefused(t *testing.T) {
+	if _, err := Engine(context.Background(), "inconnu", t.TempDir()); err == nil {
 		t.Fatal("expected an explicit refusal")
 	}
 }

@@ -1,7 +1,7 @@
-// Package install downloads Gitleaks and Trivy release archives and checks
-// them against the checksum file published beside the archive.
-// Semgrep and Checkov do not publish a checksummed archive on GitHub;
-// those names return an error that points at the official instructions.
+// Package install fetches the external engines.
+// Gitleaks and Trivy come from their GitHub releases and are checked
+// against the published checksum file. Semgrep and Checkov are installed
+// with pip --target into a dedicated directory, because they do not publish such an archive.
 package install
 
 import (
@@ -29,10 +29,8 @@ func Engine(ctx context.Context, name, destDir string) (string, error) {
 	switch name {
 	case "inventory":
 		return "", fmt.Errorf("inventory est intégré à secscanner")
-	case "semgrep":
-		return "", fmt.Errorf("semgrep ne publie pas d'archive avec empreinte. Page officielle : https://semgrep.dev/docs/getting-started/")
-	case "checkov":
-		return "", fmt.Errorf("checkov ne publie pas de binaire avec empreinte. Page officielle : https://www.checkov.io/2.Basics/Installing%%20Checkov.html")
+	case "semgrep", "checkov":
+		return installDistribution(ctx, destDir, name)
 	case "gitleaks", "trivy":
 	default:
 		return "", fmt.Errorf("moteur inconnu: %s", name)

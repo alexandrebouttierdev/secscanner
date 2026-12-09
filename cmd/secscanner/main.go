@@ -66,8 +66,8 @@ func runWeb() {
 }
 
 func runInstall() {
-	if len(os.Args) != 3 {
-		fmt.Fprintln(os.Stderr, "usage: secscanner install gitleaks|trivy")
+	if len(os.Args) > 3 {
+		fmt.Fprintln(os.Stderr, "usage: secscanner install [gitleaks|trivy|semgrep|checkov]")
 		os.Exit(2)
 	}
 	svc, err := app.Open()
@@ -75,6 +75,13 @@ func runInstall() {
 		fail(err)
 	}
 	defer svc.Close()
+	if len(os.Args) == 2 || os.Args[2] == "all" {
+		if err := svc.InstallAll(context.Background()); err != nil {
+			fail(err)
+		}
+		fmt.Println("Gitleaks, Trivy, Semgrep et Checkov sont installés.")
+		return
+	}
 	path, err := svc.InstallEngine(context.Background(), os.Args[2])
 	if err != nil {
 		fail(err)

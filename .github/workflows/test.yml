@@ -22,7 +22,7 @@ jobs:
       - name: Script d'installation
         run: |
           prefix="${RUNNER_TEMP}/secscanner"
-          PREFIX="$prefix" ./install.sh
+          INSTALL_ENGINES=0 PREFIX="$prefix" ./install.sh
           "$prefix/bin/secscanner" version
 
   unit-tests-os:
