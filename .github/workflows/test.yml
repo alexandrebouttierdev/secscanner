@@ -24,6 +24,12 @@ jobs:
           prefix="${RUNNER_TEMP}/secscanner"
           INSTALL_ENGINES=0 PREFIX="$prefix" ./install.sh
           "$prefix/bin/secscanner" version
+      - name: Installation curl | sh
+        run: |
+          prefix="${RUNNER_TEMP}/secscanner-sh"
+          INSTALL_ENGINES=0 PREFIX="$prefix" sh -c 'cat install.sh | sh'
+          test -x "$prefix/bin/secscanner"
+          "$prefix/bin/secscanner" version
 
   unit-tests-os:
     name: Tests unitaires (${{ matrix.os }})
@@ -39,6 +45,13 @@ jobs:
           go-version: "1.26.12"
       - name: Tests unitaires
         run: go test -count=1 ./...
+      - name: Installation curl | sh
+        if: runner.os != 'Windows'
+        run: |
+          prefix="${RUNNER_TEMP}/secscanner-sh"
+          INSTALL_ENGINES=0 PREFIX="$prefix" sh -c 'cat install.sh | sh'
+          test -x "$prefix/bin/secscanner" || test -x "$prefix/bin/secscanner.exe"
+          "$prefix/bin/secscanner" version || "$prefix/bin/secscanner.exe" version
 
   code-quality:
     name: Qualité du code

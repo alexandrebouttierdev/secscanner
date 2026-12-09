@@ -1,18 +1,12 @@
-#!/usr/bin/env bash
-# curl -fsSL https://raw.githubusercontent.com/alexandrebouttierdev/secscanner/main/install.sh | bash
+#!/bin/sh
+# curl -fsSL https://raw.githubusercontent.com/alexandrebouttierdev/secscanner/main/install.sh | sh
 # Installe le binaire publié, Python 3.12 s'il manque, puis les quatre moteurs.
 # Depuis un clone du dépôt, le même script compile secscanner.
-if [ -z "${BASH_VERSION:-}" ]; then
-  echo "Cette installation a besoin de bash :" >&2
-  echo "curl -fsSL https://raw.githubusercontent.com/alexandrebouttierdev/secscanner/main/install.sh | bash" >&2
-  exit 1
-fi
-set -euo pipefail
+set -eu
 
-script_path="${BASH_SOURCE[0]:-}"
 repo_root=""
-if [ -n "$script_path" ] && [ -f "$script_path" ]; then
-  repo_root="$(cd "$(dirname "$script_path")" && pwd)"
+if [ -f "$0" ]; then
+  repo_root=$(CDPATH= cd "$(dirname "$0")" && pwd)
   if [ ! -f "${repo_root}/go.mod" ] || [ ! -f "${repo_root}/cmd/secscanner/main.go" ]; then
     repo_root=""
   fi
@@ -29,7 +23,8 @@ libdir="${prefix}/lib/secscanner"
 mkdir -p "$bindir" "$libdir"
 
 sha256_check() {
-  local sum="$1" file="$2"
+  sum=$1
+  file=$2
   if command -v sha256sum >/dev/null 2>&1; then
     printf '%s  %s\n' "$sum" "$file" | sha256sum -c -
   else
@@ -38,21 +33,13 @@ sha256_check() {
 }
 
 version_ge() {
-  local a="$1" b="$2"
-  local IFS=.
-  local -a av bv
-  read -r -a av <<<"$a"
-  read -r -a bv <<<"$b"
-  local i n ai bi
-  n=${#av[@]}
-  if [ "${#bv[@]}" -gt "$n" ]; then
-    n=${#bv[@]}
-  fi
-  for ((i = 0; i < n; i++)); do
-    ai=${av[$i]:-0}
-    bi=${bv[$i]:-0}
-    ai=${ai%%[^0-9]*}
-    bi=${bi%%[^0-9]*}
+  a=$1
+  b=$2
+  while true; do
+    ai=${a%%.*}
+    bi=${b%%.*}
+    ai=${ai%%[!0-9]*}
+    bi=${bi%%[!0-9]*}
     ai=${ai:-0}
     bi=${bi:-0}
     if [ "$ai" -gt "$bi" ]; then
@@ -61,14 +48,23 @@ version_ge() {
     if [ "$ai" -lt "$bi" ]; then
       return 1
     fi
+    case "$a" in
+      *.*) a=${a#*.} ;;
+      *) a="" ;;
+    esac
+    case "$b" in
+      *.*) b=${b#*.} ;;
+      *) b="" ;;
+    esac
+    if [ -z "$a" ] && [ -z "$b" ]; then
+      return 0
+    fi
   done
-  return 0
 }
 
 detect_platform() {
-  local os arch
-  os="$(uname -s)"
-  arch="$(uname -m)"
+  os=$(uname -s)
+  arch=$(uname -m)
   case "$os" in
     Linux) os=linux ;;
     Darwin) os=darwin ;;
@@ -86,8 +82,8 @@ detect_platform() {
       exit 1
       ;;
   esac
-  platform_os="$os"
-  platform_arch="$arch"
+  platform_os=$os
+  platform_arch=$arch
 }
 
 go_archive() {
@@ -121,7 +117,6 @@ go_archive() {
 }
 
 python_archive() {
-  local triple
   case "${platform_os}-${platform_arch}" in
     linux-amd64) triple="x86_64-unknown-linux-gnu" ;;
     linux-arm64) triple="aarch64-unknown-linux-gnu" ;;
@@ -144,31 +139,42 @@ python_archive() {
   esac
 }
 
+clear_quarantine() {
+  if [ "$(uname -s)" != "Darwin" ]; then
+    return 0
+  fi
+  if command -v xattr >/dev/null 2>&1; then
+    xattr -dr com.apple.quarantine "$1" 2>/dev/null || true
+  fi
+}
+
 fetch_tree() {
-  local url="$1" sum="$2" dest="$3"
+  tree_url=$1
+  tree_sum=$2
+  tree_dest=$3
   if ! command -v curl >/dev/null 2>&1; then
     echo "curl est nécessaire pour installer Go et Python." >&2
     exit 1
   fi
-  local tmp parent
-  tmp="$(mktemp)"
-  curl -fsSL -o "$tmp" "$url" </dev/null
-  sha256_check "$sum" "$tmp"
-  rm -rf "$dest"
-  parent="$(dirname "$dest")"
-  mkdir -p "$parent"
-  tar -C "$parent" -xf "$tmp"
-  rm -f "$tmp"
+  tree_tmp=$(mktemp)
+  curl -fsSL -o "$tree_tmp" "$tree_url" </dev/null
+  sha256_check "$tree_sum" "$tree_tmp"
+  rm -rf "$tree_dest"
+  tree_parent=$(dirname "$tree_dest")
+  mkdir -p "$tree_parent"
+  tar -C "$tree_parent" -xf "$tree_tmp"
+  rm -f "$tree_tmp"
+  clear_quarantine "$tree_dest"
 }
 
 link_bin() {
-  local src="$1"
-  local link_name="$2"
-  local dest="${bindir}/${link_name}"
-  if [ -e "$dest" ] && [ ! -L "$dest" ]; then
+  link_src=$1
+  link_name=$2
+  link_dest="${bindir}/${link_name}"
+  if [ -e "$link_dest" ] && [ ! -L "$link_dest" ]; then
     return 0
   fi
-  ln -sfn "$src" "$dest"
+  ln -sfn "$link_src" "$link_dest"
 }
 
 go_version_of() {
@@ -180,19 +186,20 @@ python_version_of() {
 }
 
 ensure_go() {
-  local current="" bin
-  if bin="$(command -v go 2>/dev/null)"; then
-    current="$(go_version_of "$bin")"
+  current=""
+  if bin=$(command -v go 2>/dev/null); then
+    current=$(go_version_of "$bin" || true)
   fi
   if [ -n "$current" ] && version_ge "$current" "$go_version"; then
     echo "Go ${current} est déjà disponible."
     return 0
   fi
-  local installed="${libdir}/go/bin/go"
+  installed="${libdir}/go/bin/go"
   if [ -x "$installed" ]; then
-    current="$(go_version_of "$installed")"
+    current=$(go_version_of "$installed" || true)
     if [ -n "$current" ] && version_ge "$current" "$go_version"; then
-      export PATH="${libdir}/go/bin:${PATH}"
+      PATH="${libdir}/go/bin:${PATH}"
+      export PATH
       link_bin "${libdir}/go/bin/go" "go"
       echo "Go ${current} est déjà installé dans ${libdir}/go."
       return 0
@@ -201,32 +208,32 @@ ensure_go() {
   echo "Installation de Go ${go_version}."
   go_archive
   fetch_tree "$tool_url" "$tool_sum" "${libdir}/go"
-  export PATH="${libdir}/go/bin:${PATH}"
+  PATH="${libdir}/go/bin:${PATH}"
+  export PATH
   link_bin "${libdir}/go/bin/go" "go"
   echo "Go ${go_version} est installé."
 }
 
 ensure_python() {
-  local current="" bin
-  if bin="$(command -v python3 2>/dev/null || command -v python 2>/dev/null || true)"; then
-    if [ -n "$bin" ]; then
-      current="$(python_version_of "$bin")"
-    fi
+  current=""
+  bin=$(command -v python3 2>/dev/null || command -v python 2>/dev/null || true)
+  if [ -n "$bin" ]; then
+    current=$(python_version_of "$bin" || true)
   fi
   if [ -n "$current" ] && version_ge "$current" "$python_min"; then
     echo "Python ${current} est déjà disponible."
     return 0
   fi
-  local installed
   if [ "$platform_os" = "windows" ]; then
     installed="${libdir}/python/python.exe"
   else
     installed="${libdir}/python/bin/python3"
   fi
   if [ -x "$installed" ]; then
-    current="$(python_version_of "$installed")"
+    current=$(python_version_of "$installed" || true)
     if [ -n "$current" ] && version_ge "$current" "$python_min"; then
-      export PATH="$(dirname "$installed"):${PATH}"
+      PATH="$(dirname "$installed"):${PATH}"
+      export PATH
       if [ "$platform_os" = "windows" ]; then
         link_bin "$installed" "python.exe"
       else
@@ -240,7 +247,8 @@ ensure_python() {
   echo "Installation de Python ${python_version}."
   python_archive
   fetch_tree "$tool_url" "$tool_sum" "${libdir}/python"
-  export PATH="$(dirname "$installed"):${PATH}"
+  PATH="$(dirname "$installed"):${PATH}"
+  export PATH
   if [ "$platform_os" = "windows" ]; then
     link_bin "$installed" "python.exe"
   else
@@ -251,7 +259,7 @@ ensure_python() {
 }
 
 release_asset() {
-  local ext=""
+  ext=""
   if [ "$platform_os" = "windows" ]; then
     ext=".exe"
   fi
@@ -259,45 +267,57 @@ release_asset() {
 }
 
 install_release() {
-  local asset api url sum tmp meta
-  asset="$(release_asset)"
+  asset=$(release_asset)
   if ! command -v curl >/dev/null 2>&1; then
     echo "curl est nécessaire pour installer secscanner." >&2
     exit 1
   fi
   echo "Téléchargement de ${asset}."
-  api="$(curl -fsSL -H "Accept: application/vnd.github+json" -H "User-Agent: secscanner-install" \
-    https://api.github.com/repos/alexandrebouttierdev/secscanner/releases/latest </dev/null)"
-  meta="$(printf '%s' "$api" | awk -v name="$asset" '
+  api=$(curl -fsSL -H "Accept: application/vnd.github+json" -H "User-Agent: secscanner-install" \
+    https://api.github.com/repos/alexandrebouttierdev/secscanner/releases/latest </dev/null) || {
+    echo "Impossible de lire la dernière release." >&2
+    exit 1
+  }
+  meta=$(printf '%s' "$api" | awk -v name="$asset" '
     {
       key = "\"name\":\"" name "\""
-      skip = length(key)
       i = index($0, key)
       if (i == 0) {
         key = "\"name\": \"" name "\""
-        skip = length(key)
         i = index($0, key)
       }
       if (i == 0) exit 1
-      rest = substr($0, i + skip)
-      if (match(rest, /"digest": *"sha256:[0-9a-fA-F]{64}/) == 0) exit 1
-      hex = substr(rest, RSTART, RLENGTH)
-      sub(/.*"sha256:/, "", hex)
-      if (match(rest, /"browser_download_url": *"[^"]+"/) == 0) exit 1
-      url = substr(rest, RSTART, RLENGTH)
-      sub(/.*"browser_download_url": *"/, "", url)
-      sub(/"$/, "", url)
+      rest = substr($0, i + length(key))
+      d = index(rest, "sha256:")
+      if (d == 0) exit 1
+      hex = substr(rest, d + 7, 64)
+      u = index(rest, "browser_download_url")
+      if (u == 0) exit 1
+      tail = substr(rest, u)
+      h = index(tail, "http")
+      if (h == 0) exit 1
+      url = substr(tail, h)
+      end = index(url, "\"")
+      if (end == 0) exit 1
+      url = substr(url, 1, end - 1)
       print hex
       print url
     }
-  ')" || meta=""
-  sum="$(printf '%s\n' "$meta" | sed -n '1p')"
-  url="$(printf '%s\n' "$meta" | sed -n '2p')"
-  if [ -z "$url" ] || [ "$url" = "$sum" ] || [ "${#sum}" -ne 64 ]; then
+  ') || meta=""
+  sum=$(printf '%s\n' "$meta" | sed -n '1p')
+  url=$(printf '%s\n' "$meta" | sed -n '2p')
+  case "$sum" in
+    *[!0-9a-fA-F]*) sum="" ;;
+  esac
+  case "$url" in
+    https://github.com/alexandrebouttierdev/secscanner/releases/download/*) ;;
+    *) url="" ;;
+  esac
+  if [ -z "$url" ] || [ "${#sum}" -ne 64 ]; then
     echo "Binaire introuvable pour ${platform_os}/${platform_arch}." >&2
     exit 1
   fi
-  tmp="$(mktemp)"
+  tmp=$(mktemp)
   curl -fsSL -o "$tmp" "$url" </dev/null
   sha256_check "$sum" "$tmp"
   if [ "$platform_os" = "windows" ]; then
@@ -307,14 +327,22 @@ install_release() {
   fi
   mv "$tmp" "$dest"
   chmod 755 "$dest"
+  clear_quarantine "$dest"
+  if [ "$(uname -s)" = "Darwin" ] && command -v codesign >/dev/null 2>&1; then
+    codesign --force --sign - "$dest" >/dev/null 2>&1 || true
+  fi
   echo "secscanner est installé dans ${dest}."
 }
 
 install_from_source() {
   cd "$repo_root"
   ensure_go
-  export GOTOOLCHAIN="${GOTOOLCHAIN:-auto}"
-  export CGO_ENABLED=0
+  if [ -z "${GOTOOLCHAIN:-}" ]; then
+    GOTOOLCHAIN=auto
+    export GOTOOLCHAIN
+  fi
+  CGO_ENABLED=0
+  export CGO_ENABLED
   if [ "$(go env GOOS)" = "windows" ]; then
     dest="${bindir}/secscanner.exe"
   else
@@ -326,6 +354,44 @@ install_from_source() {
   chmod 755 "$dest"
 }
 
+remember_path() {
+  rc=$1
+  if [ -f "$rc" ] && grep -q '# secscanner PATH' "$rc"; then
+    return 0
+  fi
+  printf '\n# secscanner PATH\nexport PATH="%s:$PATH"\n' "$bindir" >> "$rc"
+  echo "PATH mis à jour dans ${rc}."
+}
+
+persist_path() {
+  case "$bindir" in
+    "${HOME}/"*) ;;
+    *)
+      echo "Ajoutez ce répertoire au PATH :"
+      printf '  export PATH="%s:$PATH"\n' "$bindir"
+      return 0
+      ;;
+  esac
+  found=0
+  for rc in "$HOME/.bashrc" "$HOME/.zshrc" "$HOME/.zprofile" "$HOME/.profile" "$HOME/.bash_profile"; do
+    if [ -f "$rc" ]; then
+      remember_path "$rc"
+      found=1
+    fi
+  done
+  if [ "$found" -eq 0 ]; then
+    case "${SHELL:-}" in
+      */zsh)
+        remember_path "$HOME/.zshrc"
+        ;;
+      *)
+        remember_path "$HOME/.bashrc"
+        remember_path "$HOME/.profile"
+        ;;
+    esac
+  fi
+}
+
 detect_platform
 ensure_python
 if [ -n "$repo_root" ]; then
@@ -333,7 +399,15 @@ if [ -n "$repo_root" ]; then
 else
   install_release
 fi
-echo "Python : $(python3 -c 'import sys; print("%d.%d.%d" % sys.version_info[:3])' 2>/dev/null || python -c 'import sys; print("%d.%d.%d" % sys.version_info[:3])')"
+
+if ! "$dest" version </dev/null; then
+  echo "secscanner a été installé dans ${dest} mais ne démarre pas." >&2
+  exit 1
+fi
+pybin=$(command -v python3 2>/dev/null || command -v python 2>/dev/null || true)
+if [ -n "$pybin" ]; then
+  echo "Python : $(python_version_of "$pybin")"
+fi
 
 if [ "${INSTALL_ENGINES:-1}" = "1" ]; then
   echo "Installation de Gitleaks, Trivy, Semgrep et Checkov…"
@@ -346,7 +420,8 @@ case ":${PATH}:" in
     echo "Lancez : secscanner"
     ;;
   *)
-    echo "Ajoutez ce répertoire au PATH, puis lancez secscanner :"
-    echo "  export PATH=\"${bindir}:\$PATH\""
+    persist_path
+    echo "Dans ce terminal : ${dest}"
+    echo "Dans un nouveau terminal : secscanner"
     ;;
 esac

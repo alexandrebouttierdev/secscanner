@@ -190,7 +190,7 @@
           <h2>Rien à faire tourner à côté.</h2>
         </div>
         <div class="figures">
-          <div><strong>1 commande</strong><span><code>curl … | bash</code> installe secscanner et les quatre moteurs.</span></div>
+          <div><strong>1 commande</strong><span><code>curl … | sh</code> installe secscanner et les quatre moteurs.</span></div>
           <div><strong>4 moteurs</strong><span>Gitleaks, Trivy, Semgrep et Checkov, plus l'inventaire intégré.</span></div>
           <div><strong>0 shell</strong><span>Les binaires sont lancés directement, sans interpréteur de commandes.</span></div>
           <div><strong>1 fichier</strong><span>SQLite, dans le dossier de configuration de l'utilisateur.</span></div>
@@ -227,9 +227,9 @@
         <div class="card terminal">
           <div class="terminal-bar">
             <span>Commande d'installation</span>
-            <button class="copy" type="button" data-copy="curl -fsSL https://raw.githubusercontent.com/alexandrebouttierdev/secscanner/main/install.sh | bash">Copier</button>
+            <button class="copy" type="button" data-copy="curl -fsSL https://raw.githubusercontent.com/alexandrebouttierdev/secscanner/main/install.sh | sh">Copier</button>
           </div>
-          <pre><code>curl -fsSL https://<wbr>raw.githubusercontent.com/<wbr>alexandrebouttierdev/<wbr>secscanner/<wbr>main/<wbr>install.sh | bash</code></pre>
+          <pre><code>curl -fsSL https://<wbr>raw.githubusercontent.com/<wbr>alexandrebouttierdev/<wbr>secscanner/<wbr>main/<wbr>install.sh | sh</code></pre>
         </div>
         <ol class="steps">
           <li class="card"><small>Étape 1</small><strong>Lancer la commande</strong><span>curl récupère <code>install.sh</code>. Le script pose le binaire de la release et Python 3.12.16 si cette version manque.</span></li>
