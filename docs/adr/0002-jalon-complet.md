@@ -32,11 +32,11 @@ Le score part de 100. Chaque vulnérabilité `Open` retire 25 (Critical), 10 (Hi
 
 ## Sandbox
 
-Les moteurs externes restent sans shell, hors de l'arbre analysé, avec délai, limite de sortie et groupe de processus. Le processus fils n'hérite pas des variables dont le nom évoque un secret. Sur Linux et macOS, les core dumps du fils sont désactivés et la taille de fichier écrite est plafonnée.
+Les moteurs externes restent sans shell, hors de l'arbre analysé, avec délai, limite de sortie et groupe de processus. Le processus fils n'hérite pas des variables dont le nom évoque un secret. Sur Linux, `prlimit` désactive les core dumps du fils et plafonne la taille des fichiers. Sur macOS, la limite de core dump est mise à zéro sur secscanner et héritée par les fils. Go ne peut pas changer les limites d'un autre processus sur macOS sans CGO.
 
 ## Installation des moteurs
 
-`./install.sh` est la seule commande d'installation. Elle compile secscanner, télécharge Gitleaks et Trivy en vérifiant leur empreinte, et installe Semgrep et Checkov dans un environnement Python dédié. Les chemins absolus sont enregistrés dans la configuration.
+Au démarrage, et avant chaque scan, secscanner installe lui-même Gitleaks, Trivy, Semgrep et Checkov lorsqu'ils manquent. Un moteur déjà présent n'est pas retéléchargé. `./install.sh` reste la commande qui compile le binaire et déclenche cette installation. Gitleaks et Trivy sont vérifiés par leur empreinte. Semgrep et Checkov passent par `pip --target`. Les chemins absolus sont enregistrés dans la configuration.
 
 ## Coffre
 

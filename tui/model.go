@@ -108,7 +108,7 @@ func newModel(svc *app.Service) Model {
 }
 
 func (m Model) Init() tea.Cmd {
-	return tea.Batch(m.spinner.Tick, loadDash(m.svc))
+	return tea.Batch(m.spinner.Tick, loadDash(m.svc), ensureEngines(m.svc))
 }
 
 type dashMsg struct {
@@ -154,7 +154,18 @@ type installMsg struct {
 	path string
 	err  error
 }
+type ensuredMsg struct {
+	n   int
+	err error
+}
 type closedScan struct{}
+
+func ensureEngines(svc *app.Service) tea.Cmd {
+	return func() tea.Msg {
+		n, err := svc.EnsureEngines(context.Background())
+		return ensuredMsg{n: n, err: err}
+	}
+}
 
 func loadDash(svc *app.Service) tea.Cmd {
 	return func() tea.Msg {
@@ -233,6 +244,13 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		var cmd tea.Cmd
 		m.spinner, cmd = m.spinner.Update(msg)
 		return m, cmd
+	case ensuredMsg:
+		if msg.err != nil {
+			m.errMsg = msg.err.Error()
+		} else if msg.n > 0 {
+			m.info = "Moteurs installés automatiquement."
+		}
+		return m, tea.Batch(loadDash(m.svc), loadEngines(m.svc))
 	case installMsg:
 		if msg.err != nil {
 			m.errMsg = msg.err.Error()

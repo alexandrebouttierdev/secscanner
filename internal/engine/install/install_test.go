@@ -12,6 +12,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 )
 
@@ -89,7 +90,11 @@ func TestDownloadVerifiesChecksumAndRejectsTraversal(t *testing.T) {
 	if !bytes.Equal(got, payload) {
 		t.Fatalf("binary %q", got)
 	}
-	if filepath.Base(dest) != "gitleaks" {
+	wantName := "gitleaks"
+	if runtime.GOOS == "windows" {
+		wantName += ".exe"
+	}
+	if filepath.Base(dest) != wantName {
 		t.Fatal(dest)
 	}
 }

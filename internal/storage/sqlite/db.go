@@ -110,7 +110,13 @@ func fileDSN(path string) string {
 	if err != nil {
 		abs = path
 	}
-	u := url.URL{Scheme: "file", Path: filepath.ToSlash(abs)}
+	slash := filepath.ToSlash(abs)
+	// A Windows drive letter must stay in the path. file://C:/... is parsed
+	// as host "C" and modernc then fails while enabling foreign keys.
+	if !strings.HasPrefix(slash, "/") {
+		slash = "/" + slash
+	}
+	u := url.URL{Scheme: "file", Path: slash}
 	// modernc accepts repeated _pragma keys.
 	return u.String() + "?_pragma=busy_timeout(5000)&_pragma=foreign_keys(1)"
 }

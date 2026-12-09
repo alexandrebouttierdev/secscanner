@@ -1,6 +1,6 @@
 # secscanner
 
-Scanner DevSecOps local, en Go, avec une interface terminal. Il lance les moteurs installés sur la machine (Gitleaks, Trivy, Semgrep, Checkov), normalise leurs résultats, les conserve dans SQLite et compare les scans dans le temps.
+Scanner DevSecOps local, en Go, avec une interface terminal. Au lancement, il installe Gitleaks, Trivy, Semgrep et Checkov s'ils manquent, normalise leurs résultats, les conserve dans SQLite et compare les scans dans le temps.
 
 Les analyses et les données restent sur la machine. Le projet analysé n'est pas exécuté. Aucune commande ne passe par un shell.
 
@@ -17,7 +17,7 @@ Une commande installe secscanner, Gitleaks, Trivy, Semgrep et Checkov :
 ./install.sh
 ```
 
-Le binaire est placé dans `~/.local/bin/secscanner`. Un autre répertoire : `PREFIX=/usr/local ./install.sh`. Gitleaks et Trivy sont vérifiés avec l'empreinte publiée par leur projet. Semgrep et Checkov sont installés dans un environnement Python dédié. Le moteur `inventory` est déjà dans le binaire.
+Le binaire est placé dans `~/.local/bin/secscanner`. Un autre répertoire : `PREFIX=/usr/local ./install.sh`. Lancer `secscanner` installe aussi les moteurs manquants, sans autre commande. Gitleaks et Trivy sont vérifiés avec l'empreinte publiée par leur projet. Semgrep et Checkov sont installés dans un répertoire Python dédié. Le moteur `inventory` est déjà dans le binaire.
 
 ## Autres commandes
 

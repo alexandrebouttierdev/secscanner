@@ -22,7 +22,7 @@ func (Adapter) Domain() string        { return "vulnérabilités, configurations
 func (Adapter) DefaultBinary() string { return "trivy" }
 func (Adapter) VersionArgs() []string { return []string{"--version"} }
 func (Adapter) InstallHint() string {
-	return "Installer Trivy localement : https://trivy.dev/docs/latest/getting-started/installation/"
+	return "Installé automatiquement au démarrage s'il manque."
 }
 
 // Args builds a filesystem scan. The database update stays on unless the

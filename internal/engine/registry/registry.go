@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 	"time"
 
@@ -256,13 +257,30 @@ func resolveBinary(configured, name, target string) (string, error) {
 }
 
 func within(root, path string) bool {
-	root = filepath.Clean(root)
-	path = filepath.Clean(path)
+	root = canonical(root)
+	path = canonical(path)
 	rel, err := filepath.Rel(root, path)
 	if err != nil {
 		return false
 	}
+	if runtime.GOOS == "windows" {
+		rel = strings.ToLower(rel)
+	}
 	return rel == "." || !strings.HasPrefix(rel, "..")
+}
+
+// canonical resolves short names and symlinks so a project path and a
+// binary path are compared on the same spelling.
+func canonical(path string) string {
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return filepath.Clean(path)
+	}
+	resolved, err := filepath.EvalSymlinks(abs)
+	if err != nil {
+		return abs
+	}
+	return resolved
 }
 
 var versionRE = regexp.MustCompile(`v?(\d+\.\d+\.\d+)`)

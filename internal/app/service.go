@@ -7,7 +7,9 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -64,6 +66,7 @@ type Service struct {
 	Vault    *secrets.Vault
 
 	mu             sync.Mutex
+	installMu      sync.Mutex
 	cfg            config.Config
 	restartPending bool
 	lock           *instance.Lock
@@ -294,6 +297,9 @@ func (s *Service) Discover(path string) (model.Discovery, model.GitMeta, error) 
 
 // StartScan launches a scan. The channel is closed when it finishes.
 func (s *Service) StartScan(ctx context.Context, path string, engines []string) (string, <-chan scan.Event, error) {
+	if _, err := s.EnsureEngines(ctx); err != nil {
+		s.Log.Info("installation automatique incomplète", slog.String("err", err.Error()))
+	}
 	s.mu.Lock()
 	s.Scans.Cfg = s.cfg
 	s.Reg.UpdateConfig(s.cfg)
@@ -430,6 +436,51 @@ func (s *Service) InstallEngine(ctx context.Context, name string) (string, error
 		return "", err
 	}
 	return path, nil
+}
+
+// EnsureEngines installs every enabled external engine whose binary is
+// missing. An engine that is already present is left untouched. inventory
+// is part of the binary. A failure does not cancel the engines that installed.
+func (s *Service) EnsureEngines(ctx context.Context) (int, error) {
+	s.installMu.Lock()
+	defer s.installMu.Unlock()
+	s.mu.Lock()
+	cfg := s.cfg
+	s.mu.Unlock()
+	installed := 0
+	var failed []string
+	for _, name := range []string{"gitleaks", "trivy", "semgrep", "checkov"} {
+		ec, ok := cfg.Engine(name)
+		if !ok || !ec.Enabled {
+			continue
+		}
+		if binaryReady(ec.Binary) {
+			continue
+		}
+		if _, err := s.InstallEngine(ctx, name); err != nil {
+			failed = append(failed, name+": "+err.Error())
+			continue
+		}
+		installed++
+	}
+	if len(failed) > 0 {
+		return installed, fmt.Errorf("installation incomplète: %s", strings.Join(failed, " | "))
+	}
+	return installed, nil
+}
+
+func binaryReady(path string) bool {
+	if path == "" {
+		return false
+	}
+	st, err := os.Stat(path)
+	if err != nil || st.IsDir() {
+		return false
+	}
+	if runtime.GOOS == "windows" {
+		return true
+	}
+	return st.Mode()&0o111 != 0
 }
 
 // InstallAll installs Gitleaks, Trivy, Semgrep and Checkov.
