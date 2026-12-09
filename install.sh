@@ -1,9 +1,10 @@
 #!/bin/sh
 # curl -fsSL https://raw.githubusercontent.com/alexandrebouttierdev/secscanner/main/install.sh | sh
-# Installe le binaire publié, Python 3.12 s'il manque, puis les quatre moteurs.
+# Installe le binaire publié, Python 3.12 s'il manque ou s'il n'a pas pip, puis les quatre moteurs.
 # Depuis un clone du dépôt, le même script compile secscanner.
 set -eu
 
+startup_path=$PATH
 repo_root=""
 if [ -f "$0" ]; then
   repo_root=$(CDPATH= cd "$(dirname "$0")" && pwd)
@@ -214,15 +215,34 @@ ensure_go() {
   echo "Go ${go_version} est installé."
 }
 
+python_has_pip() {
+  "$1" -m pip --version >/dev/null 2>&1
+}
+
+use_python() {
+  py_installed=$1
+  PATH="$(dirname "$py_installed"):${PATH}"
+  export PATH
+  if [ "$platform_os" = "windows" ]; then
+    link_bin "$py_installed" "python.exe"
+  else
+    link_bin "$py_installed" "python3"
+    link_bin "$py_installed" "python"
+  fi
+}
+
 ensure_python() {
   current=""
   bin=$(command -v python3 2>/dev/null || command -v python 2>/dev/null || true)
   if [ -n "$bin" ]; then
     current=$(python_version_of "$bin" || true)
-  fi
-  if [ -n "$current" ] && version_ge "$current" "$python_min"; then
-    echo "Python ${current} est déjà disponible."
-    return 0
+    if [ -n "$current" ] && version_ge "$current" "$python_min" && python_has_pip "$bin"; then
+      echo "Python ${current} est déjà disponible."
+      return 0
+    fi
+    if [ -n "$current" ] && version_ge "$current" "$python_min"; then
+      echo "Python ${current} n'a pas pip."
+    fi
   fi
   if [ "$platform_os" = "windows" ]; then
     installed="${libdir}/python/python.exe"
@@ -231,15 +251,8 @@ ensure_python() {
   fi
   if [ -x "$installed" ]; then
     current=$(python_version_of "$installed" || true)
-    if [ -n "$current" ] && version_ge "$current" "$python_min"; then
-      PATH="$(dirname "$installed"):${PATH}"
-      export PATH
-      if [ "$platform_os" = "windows" ]; then
-        link_bin "$installed" "python.exe"
-      else
-        link_bin "$installed" "python3"
-        link_bin "$installed" "python"
-      fi
+    if [ -n "$current" ] && version_ge "$current" "$python_min" && python_has_pip "$installed"; then
+      use_python "$installed"
       echo "Python ${current} est déjà installé dans ${libdir}/python."
       return 0
     fi
@@ -247,15 +260,24 @@ ensure_python() {
   echo "Installation de Python ${python_version}."
   python_archive
   fetch_tree "$tool_url" "$tool_sum" "${libdir}/python"
-  PATH="$(dirname "$installed"):${PATH}"
-  export PATH
-  if [ "$platform_os" = "windows" ]; then
-    link_bin "$installed" "python.exe"
-  else
-    link_bin "$installed" "python3"
-    link_bin "$installed" "python"
-  fi
+  use_python "$installed"
   echo "Python ${python_version} est installé."
+}
+
+github_release() {
+  token=""
+  if [ -n "${GITHUB_TOKEN:-}" ]; then
+    token=$GITHUB_TOKEN
+  elif [ -n "${GH_TOKEN:-}" ]; then
+    token=$GH_TOKEN
+  fi
+  if [ -n "$token" ]; then
+    curl -fsSL -H "Authorization: Bearer ${token}" -H "Accept: application/vnd.github+json" -H "User-Agent: secscanner-install" \
+      https://api.github.com/repos/alexandrebouttierdev/secscanner/releases/latest </dev/null
+  else
+    curl -fsSL -H "Accept: application/vnd.github+json" -H "User-Agent: secscanner-install" \
+      https://api.github.com/repos/alexandrebouttierdev/secscanner/releases/latest </dev/null
+  fi
 }
 
 release_asset() {
@@ -273,8 +295,7 @@ install_release() {
     exit 1
   fi
   echo "Téléchargement de ${asset}."
-  api=$(curl -fsSL -H "Accept: application/vnd.github+json" -H "User-Agent: secscanner-install" \
-    https://api.github.com/repos/alexandrebouttierdev/secscanner/releases/latest </dev/null) || {
+  api=$(github_release) || {
     echo "Impossible de lire la dernière release." >&2
     exit 1
   }
@@ -363,6 +384,29 @@ remember_path() {
   echo "PATH mis à jour dans ${rc}."
 }
 
+link_into_path() {
+  command_name=$(basename "$dest")
+  saved_ifs=$IFS
+  IFS=:
+  for dir in $startup_path; do
+    IFS=$saved_ifs
+    if [ -z "$dir" ] || [ ! -d "$dir" ] || [ ! -w "$dir" ]; then
+      continue
+    fi
+    target="${dir}/${command_name}"
+    if [ "$target" = "$dest" ]; then
+      return 0
+    fi
+    if [ -e "$target" ] && [ ! -L "$target" ]; then
+      continue
+    fi
+    ln -sfn "$dest" "$target"
+    return 0
+  done
+  IFS=$saved_ifs
+  return 1
+}
+
 persist_path() {
   case "$bindir" in
     "${HOME}/"*) ;;
@@ -409,19 +453,30 @@ if [ -n "$pybin" ]; then
   echo "Python : $(python_version_of "$pybin")"
 fi
 
+engines_failed=0
 if [ "${INSTALL_ENGINES:-1}" = "1" ]; then
   echo "Installation de Gitleaks, Trivy, Semgrep et Checkov…"
-  "$dest" install all </dev/null
+  if ! "$dest" install all </dev/null; then
+    engines_failed=1
+    echo "Les moteurs n'ont pas tous été installés." >&2
+  fi
 fi
 
 echo "secscanner est prêt."
-case ":${PATH}:" in
+case ":${startup_path}:" in
   *":${bindir}:"*)
     echo "Lancez : secscanner"
     ;;
   *)
     persist_path
-    echo "Dans ce terminal : ${dest}"
-    echo "Dans un nouveau terminal : secscanner"
+    if link_into_path; then
+      echo "Lancez : secscanner"
+    else
+      echo "Dans ce terminal : ${dest}"
+      echo "Dans un nouveau terminal : secscanner"
+    fi
     ;;
 esac
+if [ "$engines_failed" -eq 1 ]; then
+  exit 1
+fi

@@ -53,6 +53,18 @@ func installDistribution(ctx context.Context, destDir, name string) (string, err
 	if err != nil {
 		return "", err
 	}
+	path, err := installNamed(ctx, python, destDir, name)
+	if err == nil || standaloneInterpreter(python, destDir) {
+		return path, err
+	}
+	python, err2 := standalonePython(ctx, destDir)
+	if err2 != nil {
+		return "", err
+	}
+	return installNamed(ctx, python, destDir, name)
+}
+
+func installNamed(ctx context.Context, python, destDir, name string) (string, error) {
 	switch name {
 	case "semgrep":
 		return installPy(ctx, python, destDir, "semgrep", semgrepVersion)
@@ -63,19 +75,37 @@ func installDistribution(ctx context.Context, destDir, name string) (string, err
 	}
 }
 
-// findPython uses a Python 3.12 or newer already on PATH. Otherwise it
-// downloads the pinned CPython into destDir and returns that interpreter.
+func standaloneInterpreter(python, destDir string) bool {
+	root := filepath.Join(destDir, "py", "runtime")
+	rel, err := filepath.Rel(root, python)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return false
+	}
+	return true
+}
+
+// findPython uses a Python 3.12 or newer that already has pip. A newer
+// interpreter without pip, common on Debian, is not usable. Otherwise it
+// downloads the pinned CPython into destDir.
 func findPython(ctx context.Context, destDir string) (string, error) {
 	for _, name := range []string{"python3", "python"} {
 		path, err := exec.LookPath(name)
 		if err != nil {
 			continue
 		}
-		if pythonAtLeast(ctx, path, minPythonMajor, minPythonMinor) {
+		if pythonAtLeast(ctx, path, minPythonMajor, minPythonMinor) && pythonHasPip(ctx, path) {
 			return path, nil
 		}
 	}
 	return standalonePython(ctx, destDir)
+}
+
+func pythonHasPip(ctx context.Context, path string) bool {
+	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, path, "-m", "pip", "--version")
+	cmd.Env = platform.ScrubEnv(os.Environ())
+	return cmd.Run() == nil
 }
 
 func pythonAtLeast(ctx context.Context, path string, major, minor int) bool {

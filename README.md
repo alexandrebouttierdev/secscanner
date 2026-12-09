@@ -22,7 +22,7 @@ curl -fsSL https://raw.githubusercontent.com/alexandrebouttierdev/secscanner/mai
 
 Le binaire publié est placé dans `~/.local/bin/secscanner`. Pour un autre répertoire : `curl -fsSL … | PREFIX=/usr/local sh`.
 
-La commande vérifie l'empreinte du binaire. Elle installe Python 3.12.16 si cette version manque, puis Gitleaks, Trivy, Semgrep et Checkov. Depuis un clone du dépôt, `./install.sh` compile secscanner au lieu de télécharger la release.
+La commande vérifie l'empreinte du binaire. Elle installe Python 3.12.16 si cette version manque ou si `pip` est absent, puis Gitleaks, Trivy, Semgrep et Checkov. Depuis un clone du dépôt, `./install.sh` compile secscanner au lieu de télécharger la release.
 
 Lancer `secscanner` installe aussi les moteurs encore absents.
 

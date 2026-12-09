@@ -1,6 +1,6 @@
 # Moteurs externes
 
-Au démarrage, secscanner installe les quatre moteurs s'ils manquent. `curl … | sh` télécharge le binaire publié et lance cette même installation. Depuis un clone, `./install.sh` compile le binaire. Python 3.12.16 est installé dans `~/.local` si cette version manque. Le binaire est résolu avec `LookPath` ou le chemin absolu enregistré, puis écarté s'il se trouve dans le projet analysé. Aucun moteur n'est lancé via un shell.
+Au démarrage, secscanner installe les quatre moteurs s'ils manquent. `curl … | sh` télécharge le binaire publié et lance cette même installation. Depuis un clone, `./install.sh` compile le binaire. Python 3.12.16 est installé dans `~/.local` si cette version manque ou si pip est absent. Le binaire est résolu avec `LookPath` ou le chemin absolu enregistré, puis écarté s'il se trouve dans le projet analysé. Aucun moteur n'est lancé via un shell.
 
 Gitleaks et Trivy viennent de leur publication GitHub, vérifiée avec le fichier d'empreintes. Semgrep et Checkov sont installés par pip dans un répertoire dédié, aux versions fixées par le programme.
 
