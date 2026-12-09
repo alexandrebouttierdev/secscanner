@@ -564,10 +564,6 @@ func (m Model) onFindings(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	}
 	format := ""
 	switch msg.String() {
-	case "j":
-		if msg.Type == tea.KeyRunes {
-			// j is also down via move. Export uses other keys.
-		}
 	case "1":
 		format = "json"
 	case "2":

@@ -1,7 +1,19 @@
-.PHONY: test build build-all
+.PHONY: test build build-all install vet vuln
 
 test:
 	go test ./...
+
+vet:
+	go vet ./...
+	GOOS=windows go vet ./...
+	GOOS=darwin go vet ./...
+
+vuln:
+	go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
+	govulncheck ./...
+
+install:
+	./install.sh
 
 build:
 	CGO_ENABLED=0 go build -o bin/secscanner ./cmd/secscanner
