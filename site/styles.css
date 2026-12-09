@@ -597,6 +597,7 @@ code {
   margin: 0;
   padding: 24px;
   overflow-x: auto;
+  white-space: pre-wrap;
   font: 400 15px/1.7 var(--mono);
   color: #d6d6ce;
   background: #0b0b0a;
