@@ -87,13 +87,12 @@ func newModel(svc *app.Service) Model {
 	just.CharLimit = 240
 	just.Width = 48
 	sp := spinner.New()
-	sp.Spinner = spinner.Dot
 	chosen := map[string]bool{}
 	order := config.Names()
 	for _, n := range order {
 		chosen[n] = true
 	}
-	return Model{
+	m := Model{
 		svc:         svc,
 		screen:      screenDash,
 		pathInput:   path,
@@ -105,6 +104,8 @@ func newModel(svc *app.Service) Model {
 		draft:       svc.Config(),
 		focusPath:   true,
 	}
+	styleControls(&m.pathInput, &m.justify, &m.spinner)
+	return m
 }
 
 func (m Model) Init() tea.Cmd {
@@ -818,10 +819,11 @@ func short(id string) string {
 }
 
 func clip(s string, n int) string {
-	if n < 4 || len(s) <= n {
+	r := []rune(s)
+	if n < 4 || len(r) <= n {
 		return s
 	}
-	return s[:n-1] + "…"
+	return string(r[:n-1]) + "…"
 }
 
 func fmtTime(t time.Time) string {
@@ -829,11 +831,4 @@ func fmtTime(t time.Time) string {
 		return "—"
 	}
 	return t.Local().Format("2006-01-02 15:04")
-}
-
-func (m Model) line(i int, text string) string {
-	if i == m.cursor {
-		return selStyle.Render(text)
-	}
-	return text
 }
