@@ -6,10 +6,18 @@ Les analyses et les données restent sur la machine. Le projet analysé n'est pa
 
 ## Prérequis
 
-- Go 1.22 ou plus récent pour compiler
+- Go, pour compiler. `go.mod` demande la toolchain Go 1.26.12 : une commande `go` plus ancienne la télécharge.
 - Un ou plusieurs moteurs, installés localement. Un moteur absent n'empêche pas les autres de tourner.
 
-Les instructions d'installation s'affichent dans l'écran Moteurs. Le détail des commandes est dans [docs/moteurs.md](docs/moteurs.md).
+## Installation
+
+Sous Linux et macOS, et sous Windows avec Git Bash :
+
+```bash
+./install.sh
+```
+
+Le binaire est placé dans `~/.local/bin/secscanner`. Un autre répertoire : `PREFIX=/usr/local ./install.sh`. Le script ne télécharge pas Gitleaks, Trivy, Semgrep ni Checkov. Les pages officielles s'affichent à la fin, et aussi dans l'écran Moteurs. Le détail des commandes est dans [docs/moteurs.md](docs/moteurs.md).
 
 ## Lancer
 

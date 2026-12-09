@@ -9,7 +9,6 @@ var (
 	warnStyle  = lipgloss.NewStyle().Foreground(lipgloss.Color("214"))
 	errStyle   = lipgloss.NewStyle().Foreground(lipgloss.Color("203"))
 	selStyle   = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("230")).Background(lipgloss.Color("62"))
-	boxStyle   = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(lipgloss.Color("62")).Padding(0, 1)
 )
 
 func severityStyle(sev string) lipgloss.Style {

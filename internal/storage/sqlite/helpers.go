@@ -47,11 +47,3 @@ func decodeStrings(s string) []string {
 	}
 	return out
 }
-
-func encodeJSON(v any) string {
-	b, err := json.Marshal(v)
-	if err != nil || string(b) == "null" {
-		return "{}"
-	}
-	return string(b)
-}

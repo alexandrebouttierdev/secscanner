@@ -256,9 +256,7 @@ func readVersion(ctx context.Context, bin string, args []string) (string, error)
 		Grace:       time.Second,
 		OutputLimit: 64 * 1024,
 	})
-	if err != nil && ctx.Err() == nil && cctx.Err() == nil {
-		// non-zero exit can still print a version
-	}
+	// A non-zero exit can still print a version. Parse first, then return err.
 	text := string(res.Stdout) + "\n" + string(res.Stderr)
 	m := versionRE.FindStringSubmatch(text)
 	if m == nil {
