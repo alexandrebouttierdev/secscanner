@@ -264,6 +264,22 @@ ensure_python() {
   echo "Python ${python_version} est installé."
 }
 
+github_release() {
+  token=""
+  if [ -n "${GITHUB_TOKEN:-}" ]; then
+    token=$GITHUB_TOKEN
+  elif [ -n "${GH_TOKEN:-}" ]; then
+    token=$GH_TOKEN
+  fi
+  if [ -n "$token" ]; then
+    curl -fsSL -H "Authorization: Bearer ${token}" -H "Accept: application/vnd.github+json" -H "User-Agent: secscanner-install" \
+      https://api.github.com/repos/alexandrebouttierdev/secscanner/releases/latest </dev/null
+  else
+    curl -fsSL -H "Accept: application/vnd.github+json" -H "User-Agent: secscanner-install" \
+      https://api.github.com/repos/alexandrebouttierdev/secscanner/releases/latest </dev/null
+  fi
+}
+
 release_asset() {
   ext=""
   if [ "$platform_os" = "windows" ]; then
@@ -279,8 +295,7 @@ install_release() {
     exit 1
   fi
   echo "Téléchargement de ${asset}."
-  api=$(curl -fsSL -H "Accept: application/vnd.github+json" -H "User-Agent: secscanner-install" \
-    https://api.github.com/repos/alexandrebouttierdev/secscanner/releases/latest </dev/null) || {
+  api=$(github_release) || {
     echo "Impossible de lire la dernière release." >&2
     exit 1
   }
